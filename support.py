@@ -7,6 +7,7 @@ import vault
 from contextlib import closing
 
 
+import desk
 import library
 from privacy import protect
 from knowledge import EXTRA
@@ -51,6 +52,7 @@ def initialize(db):
     with db:
         identity.initialize(db)
         migrate(db)
+        desk.initialize(db)
         library.initialize(db)
         db.executemany("INSERT OR IGNORE INTO articles VALUES (?, ?, ?, ?)", ARTICLES)
 
@@ -115,6 +117,7 @@ def intake(db, owner=None):
             "INSERT INTO tickets (issue, impact, attempted, owner) VALUES (?, ?, ?, ?)",
             (issue, impact, attempted, owner),
         ).lastrowid
+        desk.record(db, number, owner, "Pyyntö luotu")
     print(f"Luonnos #{number} tallennettiin. Pyyntöä ei lähetetty.")
 
 

@@ -1,4 +1,10 @@
-# Tietoturva 0.5.0
+# Tietoturva 0.6.0
+
+## Julkinen esittely ja tukitiimin tiedot
+
+GitHub Pages julkaisee vain docs-hakemiston. Älä lisää sinne tuotantodataa, tunnuksia, varmuuskopioita tai asetuksia. GitHub palvelee staattiset tiedostot ja vastaanottaa normaalit sivupyynnöt. Sivun CSP estää ohjelmalliset verkkoyhteydet ja lomakkeiden lähetyksen. Esimerkkitiedot ovat selaimessa luettavissa ja muokattavissa. Selainlaajennukset ja selaimen omat toiminnot voivat silti käsitellä syötteitä. Käytä vain keksittyjä tietoja.
+
+Palvelin tarkistaa istunnon, CSRF-tunnisteen ja roolin myös työjonolle, laitteille ja tapahtumille. Kaikki tukihenkilöt ja ylläpitäjät näkevät koko tiimin tiedot. Vastuuhenkilö on työnjakotieto. Sisäiset muistiinpanot tallennetaan salattuun kantaan ja sen varmuuskopioihin. Älä kirjaa salaisuuksia. Rajallinen peittosuodatin ei tunnista kaikkia henkilötietoja. Muistiinpanoille ei ole poistotoimintoa käyttöliittymässä. Sovi säilytysajat ennen tuotantokäyttöä. Tapahtumahistoriaa voi muuttaa tietokannan ylläpitäjä.
 
 Sovellus on monen käyttäjän kokeilu luotetulla isäntäkoneella. Se ei ole riippumattomasti auditoitu tuotantopalvelu. Käytä kuvitteellista aineistoa. [Asennus ja käyttäjäroolit](README.md) · [Palvelinkokeilu](PALVELIN.md)
 

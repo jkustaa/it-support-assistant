@@ -55,6 +55,8 @@ class VaultTests(unittest.TestCase):
                     issue="Legacy case", impact="Test", attempted="None", confirmed=True
                 ),
             )
+            db.execute("DROP TABLE ticket_events")
+            db.execute("DROP TABLE devices")
         vault.migrate()
         content = vault.DATABASE.read_bytes()
         self.assertNotIn(b"Legacy case", content)
@@ -204,6 +206,52 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(self.request("/stats")["levels"]["P1"], 1)
         self.request("/approve", form, 403)
         self.request("/library", status=403)
+
+    def test_staff_workspace(self):
+        self.start()
+        self.login("alice")
+        form = dict(issue="VPN", impact="Test", attempted="Restart", confirmed=True)
+        for key in ("assigned", "device", "note"):
+            self.request("/save", dict(form, **{key: "support"}), 403)
+        self.request("/save", form)
+        for path in ("/desk", "/case", "/asset"):
+            self.request(path, dict(id=1, role="admin"), 403)
+        self.login("support")
+        device = dict(
+            tag="LT-01",
+            model="Laptop",
+            location="Office",
+            status="Käytössä",
+            confirmed=True,
+        )
+        self.request("/asset", dict(device, confirmed=False), 400)
+        self.request("/asset", device)
+        self.request("/asset", device, 409)
+        self.request("/asset", dict(device, revision=1, status="Huollossa"))
+        self.request("/asset", dict(device, revision=1), 409)
+        view = self.request("/desk")
+        self.assertEqual(view["devices"][0]["status"], "Huollossa")
+        self.assertNotIn("alice", view["staff"])
+        edit = dict(
+            form,
+            id=1,
+            revision=1,
+            assigned="support",
+            device="LT-01",
+            note="INTERNAL",
+            state="Työn alla",
+        )
+        self.request("/update", dict(edit, assigned="alice"), 400)
+        self.request("/update", dict(edit, device="UNKNOWN"), 400)
+        self.request("/update", edit)
+        self.request("/update", edit, 409)
+        case = self.request("/case", dict(id=1))
+        self.assertEqual((case["assigned"], case["device"]), ("support", "LT-01"))
+        self.assertEqual(len(case["events"]), 2)
+        self.assertEqual(case["events"][0]["note"], "INTERNAL")
+        self.login("alice")
+        for path in ("/ticket", "/tickets"):
+            self.assertNotIn("INTERNAL", str(self.request(path, dict(id=1))))
 
     def test_reset(self):
         self.start()

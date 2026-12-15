@@ -2,9 +2,25 @@
 
 Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tukipyynnön suoraan. Tukihenkilö käsittelee pyynnöt ja seuraa ratkaisuaikoja. Ylläpitäjä tarkistaa yhteiseen hakuun päätyvät ohjeet.
 
-**0.5.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
+**0.6.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
 
-## Uutta versiossa 0.5.0
+## Kokeile tukihenkilön työtä kahdessa minuutissa
+
+**[Avaa esittely selaimessa](https://jkustaa.github.io/it-support-assistant/)** · Ei asennusta, kirjautumista tai mallilatauksia.
+
+1. Ota etäyhteyspyyntö #1048 työn alle. Tarkista vaikutus, jo kokeillut vaiheet ja laite LT-014.
+2. Valitse **Täytä malliratkaisu**. Vertaa tuen omaa muistiinpanoa käyttäjälle näkyvään ratkaisuun. Muokkaa tekstiä ja tallenna.
+3. Tarkista tapahtumat ja ratkaistujen määrä. Avaa **Laitteet** ja katso, mitä muita pyyntöjä samaan laitteeseen liittyy.
+
+Esittelyssä on yhdeksän pyyntöä ja kuusi laitetta kuvitteellisesta yrityksestä. Käytä vain keksittyjä tietoja. Sivun päivitys palauttaa lähtötilanteen. Käyttöliittymä on yhteinen paikallisen hallintapaneelin kanssa. GitHub Pages -versio simuloi tallennuksen selaimessa. Kirjautumista, tietokantaa ja tekoälyhakua voi kokeilla paikallisesti.
+
+## Hallintapaneeli 0.6.0
+
+IT-tuki ja ylläpito voivat jakaa vastuuta, seurata avoimien pyyntöjen tavoiteaikoja ja lisätä laitteita. Avaa **Hallintapaneeli → Laitteet → Lisää laite**. Tunnus on pysyvä. Liitä laite valitsemalla se pyynnöllä ja tallentamalla muutokset. Poistettu laite säilyttää vanhat liitokset. Uusia liitoksia siihen ei sallita. Aikajana näyttää tekijän, ajan (UTC), tilan, prioriteetin, vastuun ja laitelinkityksen muutokset sekä sisäiset merkinnät. Uudelleenavaus poistaa ratkaisun. Tekstikentistä ei ylläpidetä versiohistoriaa.
+
+Päivitys versiosta 0.5.0 onnistuu pysäyttämällä sovellus, ottamalla kopio komennolla `.venv/bin/python manage.py backup`, päivittämällä tiedostot ja ajamalla `uv sync --locked` sekä `.venv/bin/python app.py`. Säilytä käytössä olevat valinnaiset lisäosat. Uudet taulut lisätään käynnistyksessä. Vanhoilla pyynnöillä ei ole takautuvaa historiaa. Näkymä lataa koko työjonon ja laiteluettelon, joten se on tarkoitettu pienelle tiimille. Avaa näkymä uudelleen tietojen virkistämiseksi. Ristiriitatilanteessa kopioi oma luonnos talteen ja avaa pyyntö uudelleen.
+
+## Versiossa 0.5.0 lisätyt ominaisuudet
 
 | Ominaisuus | Paikallisesti | Käyttöönotto |
 | --- | --- | --- |

@@ -19,3 +19,8 @@
 !index.html
 !style.css
 !ui.js
+!desk.py
+!docs/
+docs/*
+!docs/desk.js
+!docs/desk.css

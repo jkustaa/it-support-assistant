@@ -1,0 +1,90 @@
+body {
+  margin: 0;
+  color: #122944;
+  background: #f3f6fa;
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+}
+header {
+  background: #102743;
+  color: white;
+}
+.wrap,
+main,
+footer {
+  width: min(1240px, 93%);
+  margin: auto;
+}
+.wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 17px 0;
+}
+.wrap b {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+}
+.wrap span {
+  font-size: 12px;
+  background: #1a4954;
+  color: #a6f4de;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-weight: 650;
+}
+.wrap a {
+  margin-left: auto;
+  color: white;
+  text-decoration: none;
+  font-size: 14px;
+}
+.wrap button {
+  border: 1px solid #8294ac;
+  color: white;
+  background: transparent;
+  padding: 8px 13px;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.wrap button:hover {
+  background: #294668;
+}
+.notice,
+footer {
+  color: #485e76;
+  font-size: 13px;
+}
+.notice {
+  padding: 16px 0;
+}
+footer {
+  padding: 25px 0;
+}
+footer a {
+  color: #134fad;
+}
+@media (max-width: 650px) {
+  .wrap {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .wrap b {
+    font-size: 16px;
+  }
+  .wrap a {
+    margin-left: 0;
+  }
+  .wrap button {
+    margin-left: auto;
+  }
+  .wrap span {
+    margin-left: auto;
+  }
+  .wrap svg {
+    width: 26px;
+  }
+}

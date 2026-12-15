@@ -27,7 +27,7 @@ COMMON = {
     "/ticket",
     "/save",
 }
-STAFF = {"/stats", "/update"}
+STAFF = {"/stats", "/update", "/desk", "/case", "/asset"}
 ADMIN = {"/audit", "/approve", "/withdraw", "/preview", "/candidate", "/library"}
 
 

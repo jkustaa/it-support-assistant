@@ -98,6 +98,8 @@ def listing(db, data, scope=None):
 
 
 def process(db, path, data, owner=None, scope=None):
+    import desk
+
     if path == "/tickets":
         return listing(db, data, scope)
     if path == "/ticket":
@@ -134,16 +136,19 @@ def process(db, path, data, owner=None, scope=None):
     )
     with db:
         if path == "/save":
-            return dict(
-                id=db.execute(
-                    """
+            key = db.execute(
+                """
                 INSERT INTO tickets(owner,issue,impact,attempted,priority,state,resolution,resolved_at)
                 VALUES(?,?,?,?,?,?,?,CASE WHEN ?='Ratkaistu' THEN CURRENT_TIMESTAMP END)""",
-                    (owner, *values),
-                ).lastrowid
-            )
+                (owner, *values),
+            ).lastrowid
+            desk.record(db, key, owner, "Pyyntö luotu")
+            return dict(id=key)
         key = number(data.get("id"))
         revision = number(data.get("revision"))
+        if not db.in_transaction:
+            db.execute("BEGIN IMMEDIATE")
+        desk.update(db, key, owner, data, revision, priority, state)
         changed = db.execute(
             """
             UPDATE tickets SET issue=?,impact=?,attempted=?,priority=?,state=?,resolution=?,

@@ -747,7 +747,24 @@ byId("openLibrary").onclick = () =>
     }
   });
 
+byId("openDesk").onclick = () => {
+  if (pending || (browsing && !discard())) return;
+  nav.hidden = main.hidden = true;
+  byId("panel").hidden = false;
+  const leave = mountDesk(byId("workspace"), post);
+  byId("closeDesk").onclick = () => {
+    if (!leave()) return;
+    byId("panel").hidden = true;
+    byId("workspace").shadowRoot.replaceChildren();
+    nav.hidden = main.hidden = false;
+    if (browsing) {
+      show(true);
+      loadList();
+    }
+  };
+};
 function signedIn(data) {
+  byId("openDesk").hidden = data.role === "requester";
   byId("sso").hidden = true;
   byId("audit").hidden = data.role !== "admin";
   byId("passwordButton").hidden = Boolean(data.external);

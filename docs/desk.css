@@ -1,0 +1,289 @@
+:host {
+  display: block;
+  color: #162e4a;
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+section,
+.stats button {
+  background: white;
+  border: 1px solid #dbe3eb;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 3px 8px #15345006;
+}
+.guide,
+.bar,
+.line,
+.stats button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.guide {
+  background: linear-gradient(115deg, #113961, #10525b);
+  color: white;
+  justify-content: space-between;
+  padding: 23px 26px;
+}
+.guide small {
+  color: #8cebd9;
+  letter-spacing: 1.6px;
+}
+.guide .primary {
+  background: #90f2d5;
+  color: #10384a;
+  flex: none;
+}
+.guide .primary:hover {
+  background: #bcffeb;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0 0 10px;
+}
+h1 {
+  font-size: clamp(21px, 2vw, 28px);
+  margin: 5px 0;
+  letter-spacing: -0.7px;
+}
+h2 {
+  font-size: 22px;
+  margin-top: 5px;
+}
+h3 {
+  font-size: 16px;
+  margin-top: 17px;
+}
+small {
+  color: #52657a;
+  font-size: 13px;
+  font-weight: 550;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #bacadb;
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+button {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+}
+button:hover,
+.item:hover,
+.stats button:hover {
+  background: #eff6fc;
+}
+:focus-visible {
+  outline: 3px solid #3383dd;
+  outline-offset: 1px;
+}
+.primary {
+  background: #1457b9;
+  color: white;
+  border: 0;
+  padding: 12px 18px;
+}
+.primary:hover {
+  background: #103f85;
+}
+.stats,
+.grid,
+.fields {
+  display: grid;
+  gap: 15px;
+}
+.stats {
+  grid-template-columns: repeat(4, 1fr);
+  margin: 17px 0;
+}
+.stats button {
+  justify-content: space-between;
+  text-align: left;
+  padding: 13px 20px;
+}
+strong {
+  font-size: 28px;
+}
+.stats button:nth-child(2) strong,
+.late {
+  color: #b03b24;
+}
+.bar {
+  margin: 18px 0;
+}
+.bar .primary,
+.line small:last-child {
+  margin-left: auto;
+}
+.bar button:not(.primary) {
+  border: none;
+  background: none;
+  padding: 9px 5px;
+}
+.bar button.tab {
+  color: #114da7;
+  border-bottom: 3px solid;
+  border-radius: 0;
+}
+.grid {
+  grid-template-columns: 36% 1fr;
+  align-items: start;
+}
+.list {
+  max-height: 700px;
+  overflow: auto;
+  padding: 3px;
+}
+.item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 14px;
+  border: 1px solid transparent;
+  border-bottom-color: #e3eaf1;
+}
+.item b {
+  display: block;
+  font-size: 16px;
+  margin: 6px 0;
+}
+.active,
+.stats button.active {
+  background: #eef6ff;
+  border-color: #629ae4;
+}
+.line {
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.line span {
+  padding: 2px 7px;
+  font-size: 12px;
+  border-radius: 6px;
+  background: #edf1f8;
+}
+span.P1 {
+  background: #ffe5e1;
+  color: #9e211a;
+}
+span.P2 {
+  background: #ffedc8;
+  color: #844408;
+}
+span.P3 {
+  background: #dbebff;
+  color: #194e99;
+}
+.detail {
+  padding: 25px;
+}
+.fields {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0 15px;
+}
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 12px 0;
+}
+[hidden] {
+  display: none;
+}
+input,
+textarea,
+select {
+  width: 100%;
+  font-size: 15px;
+  font-weight: 400;
+  margin-top: 5px;
+}
+textarea {
+  min-height: 77px;
+  resize: vertical;
+}
+.info:not(:empty) {
+  padding: 10px;
+  background: #e8f7f4;
+  color: #145850;
+  border-radius: 8px;
+  font-size: 14px;
+}
+article {
+  border-left: 3px solid #93c8c0;
+  padding: 4px 13px;
+  margin: 10px 0;
+}
+.message:not(:empty) {
+  position: fixed;
+  bottom: 15px;
+  left: 5%;
+  max-width: 90%;
+  background: #102743;
+  color: white;
+  padding: 15px;
+  border-radius: 9px;
+  z-index: 5;
+}
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .guide {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .stats button {
+    padding: 9px;
+    gap: 3px;
+    font-size: 12px;
+  }
+  strong {
+    font-size: 21px;
+  }
+  .list {
+    max-height: 230px;
+  }
+  .detail,
+  section,
+  .guide {
+    padding: 14px;
+  }
+  .bar {
+    gap: 5px;
+  }
+  .bar button,
+  .bar .primary {
+    font-size: 13px;
+    padding: 9px;
+  }
+  .fields {
+    gap: 5px;
+  }
+  label {
+    margin: 6px 0;
+  }
+  select {
+    padding: 8px 3px;
+  }
+}

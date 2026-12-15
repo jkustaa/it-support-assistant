@@ -5,6 +5,7 @@ import os
 import re
 from http.cookies import SimpleCookie, CookieError
 import identity
+import desk
 import entra
 import backups
 import vault
@@ -172,6 +173,8 @@ def chat(db, history):
 
 
 def process(db, path, data, owner=None, scope=None):
+    if path in desk.ROUTES:
+        return desk.process(db, path, data, owner)
     if path == "/assist":
         return agents.document(data)
     if path == "/stats":
@@ -201,6 +204,8 @@ def process(db, path, data, owner=None, scope=None):
 
 
 ASSETS = {
+    "/desk.js": ("docs/desk.js", "text/javascript"),
+    "/desk.css": ("docs/desk.css", "text/css"),
     "/": ("index.html", "text/html"),
     "/ui.js": ("ui.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
@@ -289,6 +294,9 @@ class Application:
             "/logout",
             "/ticket",
             "/tickets",
+            "/asset",
+            "/desk",
+            "/case",
             "/stats",
             "/save",
             "/update",
@@ -305,7 +313,8 @@ class Application:
             return {}, [self.session_cookie("")]
         if role == "requester" and path == "/save":
             if (
-                data.get("state", "Uusi") != "Uusi"
+                any(k in data for k in ("assigned", "device", "note"))
+                or data.get("state", "Uusi") != "Uusi"
                 or data.get("priority", "P3") != "P3"
                 or data.get("resolution")
             ):
@@ -347,7 +356,7 @@ class Application:
         if env["REQUEST_METHOD"] == "GET" and path in ASSETS:
             name, mime = ASSETS[path]
             return reply(
-                "200 OK", Path(__file__).with_name(name).read_bytes(), mime=mime
+                "200 OK", (Path(__file__).parent / name).read_bytes(), mime=mime
             )
         if (
             env["REQUEST_METHOD"] != "POST"
@@ -386,7 +395,14 @@ class Application:
                         type(exc).__name__ + " " + route,
                     )
                     raise
-                if path in ("/save", "/update", "/password", "/withdraw", "/approve"):
+                if path in (
+                    "/save",
+                    "/update",
+                    "/password",
+                    "/withdraw",
+                    "/approve",
+                    "/asset",
+                ):
                     suffix = (
                         " #" + str(result["id"]) if path in ("/save", "/update") else ""
                     )

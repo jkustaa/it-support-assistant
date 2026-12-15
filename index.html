@@ -6,6 +6,7 @@
   />
   <title>IT-tuki | Tukityöpöytä</title>
   <link rel="stylesheet" href="/style.css" />
+  <script defer src="/desk.js"></script>
   <script defer src="/ui.js"></script>
   <header>
     <svg
@@ -80,12 +81,17 @@
   <nav hidden>
     <button id="home">Keskustelu</button><button id="browse">Tukipyynnöt</button
     ><button id="openLibrary">Ohjepankki</button
+    ><button id="openDesk" hidden>Hallintapaneeli</button
     ><button id="openStats">Tilastot</button
     ><button id="audit">Tapahtumat</button
     ><button id="mfa">Kaksivaiheinen kirjautuminen</button
     ><button id="passwordButton">Vaihda salasana</button
     ><button id="lock">Kirjaudu ulos</button>
   </nav>
+  <div id="panel" hidden>
+    <button id="closeDesk">Palaa työtilaan</button>
+    <div id="workspace"></div>
+  </div>
   <main hidden>
     <article id="archive" hidden>
       <section>

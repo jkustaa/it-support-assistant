@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="Kokeile suomenkielisen IT-tuen työjonoa, laitehallintaa ja tukipyynnön ratkaisua kuvitteellisella aineistolla."
+    />
+    <title>IT Support Assistant · Kokeile tukihenkilön työpöytää</title>
+    <link rel="stylesheet" href="demo.css" />
+    <script defer src="desk.js"></script>
+    <script defer src="demo.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <svg
+          width="35"
+          height="35"
+          viewBox="0 0 36 36"
+          fill="none"
+          stroke="#69e0c3"
+          stroke-width="3"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M5 21v-5a13 13 0 0 1 26 0v7q0 8-13 8" />
+          <rect x="4" y="15" width="7" height="11" rx="3" />
+          <rect x="25" y="15" width="7" height="11" rx="3" />
+        </svg>
+        <b>IT Support Assistant</b><span>Esittelytila</span>
+        <a
+          href="https://github.com/jkustaa/it-support-assistant"
+          target="_blank"
+          rel="noopener noreferrer"
+          >GitHub ↗</a
+        >
+        <button id="reset">Aloita alusta</button>
+      </div>
+    </header>
+    <main>
+      <div class="notice">
+        Kuvitteellinen yritys · Muutokset säilyvät vain tällä sivulla. Käytä
+        keksittyjä tietoja.
+      </div>
+      <div id="workspace"></div>
+      <noscript
+        >Esittely tarvitsee JavaScriptin. Selaimesi ei suorita sitä.</noscript
+      >
+    </main>
+    <footer>
+      IT Support Assistant 0.6.0 · Selainharjoitus ilman palvelinta tai
+      kielimallia.
+      <a
+        href="https://github.com/jkustaa/it-support-assistant/blob/main/SECURITY.md"
+        target="_blank"
+        rel="noopener noreferrer"
+        >Tietoturva</a
+      >
+    </footer>
+  </body>
+</html>

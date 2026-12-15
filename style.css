@@ -357,3 +357,7 @@ dialog output {
 #panel strong {
   overflow-wrap: anywhere;
 }
+#panel {
+  width: min(1240px, 93%);
+  margin: 24px auto;
+}
