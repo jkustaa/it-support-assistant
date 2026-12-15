@@ -2,6 +2,19 @@
 
 Intel MacBook Air, 8 Gt RAM, macOS ja Python 3.12. Vain kuvitteellista aineistoa.
 
+## Versio 0.6.0
+
+- Kaikilla lisäosilla 56/56 Python-testiä hyväksyttiin. Perusasennuksessa 55 hyväksyttiin ja yksi valinnainen testi ohitettiin. Uusi HTTP-testi tarkistaa roolirajat, muistiinpanon näkymättömyyden pyytäjälle, laiteviitteet ja rinnakkaisten tallennusten ristiriidat.
+- Selaimessa kokeiltiin julkista esittelyä ilman kirjautumista. Pyynnön #1048 vastuunotto nosti omien avoimien määrän yhdestä kahteen. Ratkaisu nosti ratkaistujen määrän kolmesta neljään. Tarkistettiin sisäinen merkintä, laitteen kaksi pyyntöä ja palautuminen sivun latauksella. Paikallisesti kokeiltiin kirjautumista tukihenkilönä ja uuden pyynnön tallennusta erilliseen salattuun testikantaan.
+- Neljä Node-testiä kattavat esittelyn tilamuutokset, laitelinkin, julkaistavan hakemiston sisällön ja jäljellä olevan ajan esityksen. Aika pyöristetään ylöspäin minuuttiin. Työjono käyttää selaimen kelloa ja päivittyy näkymää ladattaessa.
+- [GitHub Actions](https://github.com/jkustaa/it-support-assistant/actions/workflows/test.yml) ajaa testit Linuxissa. Testit eivät tarvitse Ollamaa tai AWS-tunnuksia. Selaintarkistus on käsin toistettava. Tässä versiossa ei tehty kuormitustestiä, ulkopuolista tietoturva-auditointia tai uutta pilvi- tai Docker-koetta.
+
+```sh
+uv sync --locked --all-extras --no-build
+.venv/bin/python -m unittest
+node --check ui.js && node --check docs/desk.js && node --test test_demo.cjs
+```
+
 ## Versio 0.5.0
 
 | Ympäristö | Tulos |

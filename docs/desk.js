@@ -1,4 +1,16 @@
 "use strict";
+function remaining(hours) {
+  if (hours < 0) return "Myöhässä";
+  const minutes = Math.ceil(hours * 60);
+  if (minutes < 60) return minutes + " min jäljellä";
+  return (
+    Math.floor(minutes / 60) +
+    " h " +
+    (minutes % 60 ? (minutes % 60) + " min " : "") +
+    "jäljellä"
+  );
+}
+if (typeof module !== "undefined") module.exports = remaining;
 function mountDesk(host, api, demo = false) {
   const root = host.shadowRoot || host.attachShadow({ mode: "open" });
   root.replaceChildren();
@@ -209,16 +221,7 @@ function mountDesk(host, api, demo = false) {
       el(line, "small", assets ? id : "#" + id + " · " + t.state);
       if (!assets && t.state !== solved) {
         const h = sla(t);
-        el(
-          line,
-          "small",
-          h < 0
-            ? "Myöhässä"
-            : h < 1
-              ? "Alle tunti"
-              : Math.floor(h) + " h jäljellä",
-          h < 0 ? "late" : "",
-        );
+        el(line, "small", remaining(h), h < 0 ? "late" : "");
       }
       el(b, "b", assets ? t.model : t.issue);
       el(
@@ -257,6 +260,8 @@ function mountDesk(host, api, demo = false) {
       res.id ?? res.tag,
       res.id ? await api("/case", { id: res.id }) : null,
     );
+    if (demo && res.id === 1048 && payload.state === solved)
+      page.scrollIntoView();
     msg.textContent = "Tallennettu" + (demo ? " esittelyyn." : ".");
     setTimeout(() => {
       if (msg.textContent.startsWith("Tallennettu")) msg.textContent = "";
@@ -417,7 +422,7 @@ function mountDesk(host, api, demo = false) {
   }
   run(async () => {
     data = await api("/desk", {});
-    const id = data.tickets[0]?.id;
+    const id = data.tickets.find(groups[filter][1])?.id;
     render(id, id ? await api("/case", { id }) : null);
   });
   return leave;

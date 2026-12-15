@@ -68,3 +68,10 @@ test("public file boundary", () => {
       /innerHTML|localStorage|sessionStorage|fetch\(|sendBeacon|XMLHttpRequest/,
     );
 });
+test("SLA display rounds to minutes", () => {
+  const remaining = require("./docs/desk.js");
+  assert.equal(remaining(48 - 1 / 3600), "48 h jäljellä");
+  assert.equal(remaining(10.5), "10 h 30 min jäljellä");
+  assert.equal(remaining(0.5), "30 min jäljellä");
+  assert.equal(remaining(-0.1), "Myöhässä");
+});
