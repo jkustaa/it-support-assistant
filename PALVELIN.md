@@ -61,4 +61,46 @@ aws ssm start-session --target i-EXAMPLE \
 
 Avaa http://127.0.0.1:8765/ ja kirjaudu sovelluksen omalla tunnuksella. Sulje tunneli lopuksi. [AWS:n porttiohjausohje](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html)
 
-Tähän julkaisuun ei sisälly AWS-tunnuksia, AWS-resurssien luontia, KMS-integraatiota, SSO:ta tai automaattista varmistusta. Ennen työpaikan varsinaista käyttöä tarvitaan ainakin tietosuojan arviointi, keskitetty käyttäjähallinta ja MFA, tuotantoverkon rajaukset, haavoittuvuuspäivitykset, avainten kierto, valvonta, säilytysajat ja palautusharjoitus.
+## 5. Valinnaiset integraatiot
+
+Paikallinen käyttö ei edellytä kumpaakaan integraatiota. Julkaisun oletuskontti sisältää vain perusriippuvuudet. Käytä tässä luvussa Python-asennusta. Asenna valintasi mukaan `uv sync --locked --no-build --extra entra`, `uv sync --locked --no-build --extra kms` tai molemmat valitsimet samassa komennossa. Käytä samoja valitsimia päivityksissä. Pelkkä uv sync voi poistaa lisäosat.
+
+Oletuspalveluyksikkö sallii vain paikallisliikenteen. Molemmat integraatiot tarvitsevat erikseen hyväksytyn ulospääsyn, nimipalvelun ja TLS-varmenteiden tarkistuksen. Sovita systemd:n verkkoasetukset hallittuun verkkoon ja rajaa yhteydet palomuurilla tai palvelupäätepisteillä. Älä avaa julkista sisäänpääsyä sovellukseen. Käytä vain organisaation luvalla. Palveluista voi aiheutua kuluja.
+
+### Microsoft Entra ID
+
+1. Rekisteröi yhden organisaation Web-sovellus. Määritä paluuosoitteeksi täsmälleen `https://support.example.internal/entra/callback` omalla HTTPS-nimelläsi. Käytössä ovat openid ja profile. Pidä organisaation MFA-käytäntö voimassa.
+2. Anna seuraavat asetukset palvelinprosessille. Käytä asiakassalaisuuden **arvoa** yksityisessä 0600-tiedostossa. Älä tallenna arvoa Git-repositorioon tai komentoriville.
+
+```ini
+SUPPORT_ORIGIN=https://support.example.internal
+SUPPORT_ENTRA_TENANT=<organisaation UUID>
+SUPPORT_ENTRA_CLIENT=<sovelluksen UUID>
+SUPPORT_ENTRA_SECRET_FILE=/etc/it-support/entra.secret
+```
+
+3. Luo uusi paikallinen roolisidos palvelutilillä. Käytä kohdeorganisaation käyttäjän Object ID:tä ja valitse pienin tarvittava rooli. Anna tietokantapolut kuten luvussa 1.
+
+```sh
+.venv/bin/python manage.py entra tukija-sso support TENANT_UUID OBJECT_UUID
+```
+
+4. Käynnistä palvelu uudelleen. Valitse **Kirjaudu Microsoft-tilillä**. Varmista erillisillä koetunnuksilla, että vain sidotut, aktiiviset tilit saavat oman roolinsa oikeudet. Käyttöön jää myös erillinen paikallinen kirjautuminen. Hallitse paikalliset ylläpitotunnukset organisaation ohjeen mukaan.
+
+Tekninen tausta on kuvattu Microsoftin [valtuutuskoodin vaihdossa](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow) ja [ID-tunnisteen kentissä](https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference).
+
+### AWS KMS
+
+Toteutus suojaa olemassa olevan SQLCipher-avaimen. Sovellus ei luo AWS-avaimia tai instansseja. AWS saa avaimen käärimistä varten 32 tavun avainmateriaalin ja salausta yksilöivän kontekstin. Tietokannan sisältö ja varmuuskopiot eivät siirry KMS:ään.
+
+1. Alusta ensin paikallinen salattu kanta. Pysäytä palvelu ja varmista palautus. Valitse hyväksytty symmetrinen AWS KMS -avain ja täysi avaimen ARN. Käytä väliaikaisia roolitunnuksia. Rajaa alustusroolin kms:Encrypt ja kms:Decrypt vain tähän avaimeen. Ajossa tarvitaan vain kms:Decrypt. Salauskontekstin kentät ovat application=it-support-assistant ja purpose=sqlcipher-v1.
+2. Aja luotetussa ympäristössä, jossa SUPPORT_KEY_FILE osoittaa alkuperäiseen avaimeen. Valitse uusi kohdetiedosto, johon alustusroolilla on kirjoitusoikeus. Komento tarkistaa purkamisen ennen tallennusta.
+
+```sh
+.venv/bin/python manage.py wrap-key "$KEY_ARN" /suojattu/desk.kms
+```
+
+3. Anna palvelulle ja palautuskomentoihin SUPPORT_KMS_ARN samalla avaimen ARN-arvolla ja SUPPORT_KMS_BLOB salatun tiedoston absoluuttisella polulla. Rajaa tiedoston oikeudet palvelutilille. Käynnistä palvelin ja tarkista kirjautuminen sekä palautus. Vasta onnistuneen tarkistuksen jälkeen siirrä paikallinen avain erilliseen suojattuun palautusvarastoon.
+4. Jos vain toinen KMS-asetus on annettu tai purkaminen epäonnistuu, palvelu ei käytä paikallista varavaihtoehtoa. Purku tehdään kerran prosessissa ja avain säilyy muistissa. Myös erilliset hallintakomennot voivat tehdä maksullisen KMS-kutsun. Tarkista käyttöoikeudet, verkkoyhteys ja avaimen saatavuus myös palautusharjoituksessa.
+
+Katso [AWS KMS Decrypt](https://docs.aws.amazon.com/kms/latest/APIReference/API_Decrypt.html). Ennen tuotantoa tarvitaan organisaation hyväksyntä, riippumaton tarkistus, avainten kiertosuunnitelma, valvonta ja erillinen palautusharjoitus.

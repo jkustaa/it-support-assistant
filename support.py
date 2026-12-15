@@ -126,7 +126,12 @@ if __name__ == "__main__":
         user = input("Käyttäjätunnus: ").strip()
         try:
             _, account = identity.Sessions().login(
-                connection, dict(username=user, password=getpass.getpass("Salasana: "))
+                connection,
+                dict(
+                    username=user,
+                    password=getpass.getpass("Salasana: "),
+                    otp=getpass.getpass("Tunnistuskoodi (jos käytössä): "),
+                ),
             )
         except identity.Unauthorized:
             raise SystemExit("Kirjautuminen epäonnistui.")

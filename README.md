@@ -2,7 +2,20 @@
 
 Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tukipyynnön suoraan. Tukihenkilö käsittelee pyynnöt ja seuraa ratkaisuaikoja. Ylläpitäjä tarkistaa yhteiseen hakuun päätyvät ohjeet.
 
-**0.4.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
+**0.5.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
+
+## Uutta versiossa 0.5.0
+
+| Ominaisuus | Paikallisesti | Käyttöönotto |
+| --- | --- | --- |
+| Kaksivaiheinen kirjautuminen | Kyllä | Käyttäjä liittää tunnistussovelluksen itse |
+| Salatut kopiot ja palautustestit | Kyllä | Käynnistyy automaattisesti, seitsemän viimeistä automaattikopiota säilytetään |
+| Tapahtumaloki | Kyllä | Ylläpitäjän Tapahtumat-näkymä |
+| Docker Compose | Kyllä | Vaihtoehto natiiville Python-asennukselle |
+| Microsoft Entra ID | Valinnainen verkkopalvelu | Erillinen lisäosa ja organisaation asetukset |
+| AWS KMS | Valinnainen verkkopalvelu | Erillinen lisäosa ja AWS-käyttöoikeudet |
+
+**Perusasennus ei vaadi AWS-tiliä eikä käynnistä pilvipalveluja.** 8 Gt:n Intel-Macilla suositus on suora Python-käynnistys. Mallit ajetaan edelleen peräkkäin. [Päivitys versiosta 0.4.0, tunnistussovellus, varmistukset ja Docker](KAYTTO-05.md) · [Entra ja KMS](PALVELIN.md#5-valinnaiset-integraatiot)
 
 ## Käynnistys Macilla tai Linuxilla
 
@@ -41,7 +54,7 @@ Tavallinen pyyntö alkaa tilasta Uusi ja prioriteetista P3. Hakutulosten määr�
 .venv/bin/python manage.py events
 ```
 
-Komennot ovat erillisiä esimerkkejä. Roolit ovat requester, support ja admin. Tunnus on 3–48 merkkiä, pieniä englannin kirjaimia, numeroita, pisteitä, alaviivoja tai yhdysmerkkejä. Uuden tunnuksen ja salasanan palautuksen jälkeen salasana on vaihdettava selaimessa. Käytä vähintään 15 merkkiä. Älä anna salasanoja komentoriviargumentteina. Käyttäjän sulkeminen katkaisee oikeudet seuraavassa pyynnössä.
+Komennot ovat erillisiä esimerkkejä. Roolit ovat requester, support ja admin. Tunnus on 3–48 merkkiä, pieniä englannin kirjaimia, numeroita, pisteitä, alaviivoja tai yhdysmerkkejä. Uuden tunnuksen ja salasanan palautuksen jälkeen salasana on vaihdettava selaimessa. Käytä vähintään 15 merkkiä. Älä anna salasanoja komentoriviargumentteina. Käyttäjän sulkeminen katkaisee oikeudet seuraavassa pyynnössä. Listaus näyttää tunnuksen, roolin, aktiivisuuden, paikallisen MFA:n ja Entra-kytkennän.
 
 ## Viisi rajattua tehtävätoimintoa
 

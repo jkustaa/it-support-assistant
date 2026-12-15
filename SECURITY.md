@@ -1,4 +1,4 @@
-# Tietoturva 0.4.0
+# Tietoturva 0.5.0
 
 Sovellus on monen käyttäjän kokeilu luotetulla isäntäkoneella. Se ei ole riippumattomasti auditoitu tuotantopalvelu. Käytä kuvitteellista aineistoa. [Asennus ja käyttäjäroolit](README.md) · [Palvelinkokeilu](PALVELIN.md)
 
@@ -6,9 +6,15 @@ Sovellus on monen käyttäjän kokeilu luotetulla isäntäkoneella. Se ei ole ri
 
 - **Selain on käyttäjän hallinnassa.** Kehittäjätyökaluilla voi lukea oman istunnon tiedot ja muuttaa näkymää tai lähtevää pyyntöä. Palvelin tarkistaa jokaisen suojatun reitin istunnon, tilin voimassaolon, roolin ja tarvittaessa omistajan. Palvelin valitsee omistajan istunnosta ja rajaa käyttäjän luettelon, lukemisen ja laskurit tietokantakyselyssä. Vieraan ja puuttuvan pyynnön tunniste käsitellään samalla tavalla. Tuntematon reitti ei saa oikeutta. [OWASP, käyttöoikeuksien tarkistus](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
 - **Tietokantasyötteet.** Käyttäjän syötteet välitetään SQL-parametreina. Sarakkeet ja tietotyypit päivityksissä tulevat koodin kiinteästä luettelosta. Vanhan kannan vertailussa hyväksytään vain kolme tunnettua taulunimeä. Tekstit näytetään DOM-tekstinä ja CSP rajoittaa sisällön lataamista. Testit eivät todista kaikkien mahdollisten virheiden puuttumista. [OWASP, SQL-injektioiden ehkäisy](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)
-- **Salasanat.** Argon2id, 32 MiB, kolme kierrosta, yksi rinnakkaisuusaste ja kirjaston luoma yksilöllinen suola. Enintään kaksi samanaikaista laskentaa palvelinprosessissa. Minuutin ikkunassa rajoitetaan epäonnistuneita tai kesken olevia yrityksiä viiteen tunnusta ja 40:een prosessia kohden. Käytössä ei ole MFA:ta tai keskitettyä kertakirjautumista. [OWASP, salasanojen säilytys](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+- **Salasanat.** Argon2id, 32 MiB, kolme kierrosta, yksi rinnakkaisuusaste ja kirjaston luoma yksilöllinen suola. Enintään kaksi samanaikaista laskentaa palvelinprosessissa. Minuutin ikkunassa rajoitetaan epäonnistuneita tai kesken olevia yrityksiä viiteen tunnusta ja 40:een prosessia kohden. Paikallisen tunnuksen voi suojata aikaperusteisella kertakäyttökoodilla. Valinnainen Microsoft Entra ID käyttää sille erikseen sidottuja tunnuksia. [OWASP, salasanojen säilytys](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
 - **Istunnot.** Yksi aktiivinen kirjautuminen tunnusta kohti. Uusi kirjautuminen korvaa vanhan. Palvelin säilyttää istuntotunnisteen tiivisteen RAM-muistissa. Istunto vanhenee 15 minuutissa viimeisestä hyväksytystä API-pyynnöstä ja viimeistään kahdeksassa tunnissa. Selain käyttää HttpOnly- ja SameSite=Strict-evästettä sekä erillistä CSRF-tunnistetta. Palvelin tarkistaa Host- ja Origin-otsakkeet. HTTPS-tilassa eväste on Secure ja nimessä on __Host-etuliite. Käytä paikallista HTTP-tilaa vain luotetulla koneella. Evästeitä ei eristetä portin perusteella. Älä aja epäluotettavia palveluita samassa osoitteessa.
-- **Lokit.** Salatussa events-taulussa pidetään enintään 5 000 tapahtumaa. Mukana ovat onnistuneet kirjautumiset sekä valittujen toimintojen pyynnöt roolitarkistuksen jälkeen. Loki sisältää UTC-ajan, tunnuksen ja toiminnon. Se ei osoita tapahtuman onnistumista eikä kata kaikkia hylkäyksiä, komentoriviä tai hallintatoimia. Tarkista erikseen välityspalvelimen lokit. Älä tallenna salasanoja, evästeitä, otsakkeita tai lomakkeita lokiin.
+- **Lokit.** Salatussa events-taulussa pidetään enintään 5 000 tapahtumaa. Mukana ovat kirjautumiset, valitut valtuutetut pyynnöt ja hylkäykset, keskeisten muutosten valmistuminen, hallintatoimet, MFA:n käyttöönotto sekä ajastetut varmistukset. Pyyntömerkintä ei osoita onnistumista. Loki sisältää UTC-ajan, tunnuksen, toiminnon ja joissakin tallennuksissa pyyntönumeron. Se ei sisällä lomakesisältöjä, tunnistuskoodeja tai avaimia. Vain ylläpitäjä saa lukea lokia selaimesta. Loki on samassa tietokannassa eikä ole muutossuojattu. Kaikkia virheitä, kuten ulkoisen tunnistautumisen keskeytyksiä, ei kirjata. Rajaa myös välityspalvelimen lokit, erityisesti callback-osoitteen kyselyosa.
+
+## Kirjautumisen rajat
+
+Paikallinen TOTP on vapaaehtoinen. Käyttöönotto edellyttää voimassa olevaa istuntoa, nykyistä salasanaa ja tunnistussovelluksen koodia. Istuntokohtainen käyttöönotto vanhenee viidessä minuutissa. Avainta säilytetään salatussa kannassa ja sen kopioissa. Palvelin hyväksyy nykyisen tai edellisen 30 sekunnin jakson ja estää saman tai vanhemman jakson käytön onnistuneen vahvistuksen jälkeen. Kellojen täytyy olla synkronissa. TOTP ei suojaa kaikilta tietojenkalastelun muodoilta. Katso [OWASPin MFA-ohje](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html).
+
+Entra-kirjautuminen käyttää yhtä organisaatiota, PKCE S256 -koodinvaihtoa sekä kertakäyttöistä viiden minuutin tilaa, joka sidotaan selaimeen. Palvelin tarkistaa allekirjoituksen, julkaisijan, vastaanottajan, ajan, noncen ja organisaation. Tili on ennakkoon sidottava tenant- ja object-tunnisteisiin. Sähköpostiosoite ei myönnä käyttöoikeuksia. Paikallinen rooli ratkaisee oikeudet. Entra-tunnukselle ei hyväksytä paikallista salasanaa. Organisaatio vastaa Entran MFA-vaatimuksesta. Sovelluksen uloskirjaus päättää paikallisen istunnon. Se ei päätä Microsoftin istuntoa. Pilvessä suljettu tili voi säilyttää aiemman sovellusistuntonsa, joten estä tarvittaessa myös paikallinen käyttöoikeus manage.py disable -komennolla.
 
 ## Salaus ja palautus
 
@@ -19,6 +25,8 @@ Sovellus on monen käyttäjän kokeilu luotetulla isäntäkoneella. Se ei ole ri
 3. Suojaa vanhat salaamattomat kopiot ja levyn tilannevedokset. Tiedoston korvaus ei takaa aiempien levysisältöjen turvallista hävitystä. Käytä levysalausta.
 
 Isäntäkoneen pääkäyttäjä tai sekä avaimen että tietokannan saanut henkilö voi lukea tietoja. Sovelluksen muistissa tiedot ovat käytön aikana selväkielisinä. Palvelutili on luotettu ylläpitoraja. Salasanan vaihtaminen ei vaihda tietokannan avainta.
+
+Automaattiset SQLCipher-kopiot käyttävät samaa avainta kuin tietokanta. Kopioita ei lähetetä verkkoon. Tiedostojen säilytys ja palautuksen vaikutus tunnuksiin on kuvattu [käyttöohjeessa](KAYTTO-05.md). Valinnainen AWS KMS suojaa avaimen erillisellä salatulla tiedostolla. Avattu avain pysyy palvelinprosessin muistissa. Pääsyn poistaminen KMS:stä ei yksin pysäytä jo käynnissä olevaa prosessia.
 
 ## Tietovirrat ja rajat
 

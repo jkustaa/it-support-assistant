@@ -2,6 +2,22 @@
 
 Intel MacBook Air, 8 Gt RAM, macOS ja Python 3.12. Vain kuvitteellista aineistoa.
 
+## Versio 0.5.0
+
+| Ympäristö | Tulos |
+| --- | --- |
+| Python 3.12 ja molemmat lisäosat | 55 testiä läpäisty |
+| Perusasennus ilman pilvilisäosia | 54 läpäisty, yksi allekirjoitustesti ohitettu |
+| Docker ilman verkkoa, 1 CPU ja 512 Mt | Alustus, varmuuskopio, palautustesti ja HTTP 200 onnistuivat |
+| Docker Compose | Asetukset, rakentaminen, käyttäjä 10001, yksityiset kirjoitettavat taltiot ja sovelluksen tuonti tarkistettu |
+
+Aja testit komennolla `.venv/bin/python -m unittest -v`. Täyteen testisarjaan tarvittavat lisäosat asentuvat komennolla `uv sync --locked --all-extras --no-build`. Testit eivät vaadi AWS- tai Microsoft-tunnuksia. Pythonin Ruff-tarkistus ja JavaScriptin syntaksitarkistus läpäistiin.
+
+- Paikallisessa TOTP-kokeessa tarkistettiin salasanan vaatiminen, käyttöönoton vanheneminen, puuttuvan ja uudelleen käytetyn koodin hylkäys, uusi istunto sekä tapahtumien näkyvyys. Selaimessa avattiin erillisellä testitunnuksella käyttöönottovalinta ja koodivahvistus sekä ylläpitäjän tapahtumat. Fyysistä puhelinta ei käytetty.
+- Entran koodinvaihdossa käytettiin paikallista RSA-testiavainta ja jäljiteltyä palveluvastausta. Tarkistettiin allekirjoitetun tunnisteen käsittely, määräaika, kohdesovellus, organisaatio, nonce, selainkytkentä, tilan kertakäyttöisyys sekä paluuosoitteen ja istunnon käsittely. KMS-testissä käytettiin testiasiakasta ja tarkistettiin avainkonteksti, välimuisti ja puutteellisten asetusten hylkäys. Oikeiden palvelujen käyttöoikeuksia tai verkkoliikennettä ei testattu.
+- Varmuuskopioissa tarkistettiin salaus, palautus uuteen tiedostoon, ylikirjoituksen esto, rikkoutuneen tiedoston hylkäys sekä seitsemän automaattikopion raja. Ennen paikallista päivitystä tehtiin käsikäyttöinen kopio. Käynnistyksen luoma ensimmäinen automaattikopio läpäisi erillisen palautustestin. Vuorokauden odotusta ei tehty.
+- Dockerin muistiraja koski sovellusprosessia, ei Docker Desktopia tai Ollamaa. Koko koneen muistihuippua ja pitkää kuormitusta ei mitattu. AWS-, Entra-, systemd- ja HTTPS-tuotantoympäristöt vaativat erillisen käyttöönottotestin.
+
 ## Versio 0.4.0
 
 Aja lukitussa ympäristössä `.venv/bin/python -m unittest -v`. Kaikki 41 testiä läpäisivät. Yhdeksän tietoturvatestiä ajettiin myös erikseen. Testipalvelimen sulkemisessa havaittu resurssivaroitus korjattiin ennen viimeisiä ajoja. Ruff ja JavaScriptin syntaksitarkistus läpäistiin.

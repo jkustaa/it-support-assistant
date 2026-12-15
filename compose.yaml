@@ -1,0 +1,30 @@
+services:
+  desk:
+    build: .
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - database:/store
+      - keys:/keys
+      - backups:/copies
+    environment:
+      SUPPORT_WEB: "0"
+      SUPPORT_DOCKER_OLLAMA: "${SUPPORT_DOCKER_OLLAMA:-0}"
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "python", "-c", "from http.client import HTTPConnection; c=HTTPConnection('127.0.0.1',8765,timeout=3); c.request('GET','/features'); assert c.getresponse().status==200"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+volumes:
+  database:
+  keys:
+  backups:

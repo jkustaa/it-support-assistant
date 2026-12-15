@@ -44,8 +44,17 @@
           required
           maxlength="128"
       /></label>
+      <label
+        >Tunnistuskoodi, jos käytössä<input
+          id="otp"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          pattern="[0-9]{6}"
+      /></label>
       <button class="primary">Kirjaudu</button>
     </form>
+    <button id="sso" hidden>Kirjaudu Microsoft-tilillä</button>
     <form id="change" hidden>
       <label
         >Uusi salasana (15–128 merkkiä)<input
@@ -72,6 +81,8 @@
     <button id="home">Keskustelu</button><button id="browse">Tukipyynnöt</button
     ><button id="openLibrary">Ohjepankki</button
     ><button id="openStats">Tilastot</button
+    ><button id="audit">Tapahtumat</button
+    ><button id="mfa">Kaksivaiheinen kirjautuminen</button
     ><button id="passwordButton">Vaihda salasana</button
     ><button id="lock">Kirjaudu ulos</button>
   </nav>

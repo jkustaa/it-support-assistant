@@ -351,3 +351,9 @@ dialog output {
 #reuse {
   margin-bottom: 8px;
 }
+#sso {
+  margin-top: 12px;
+}
+#panel strong {
+  overflow-wrap: anywhere;
+}

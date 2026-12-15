@@ -144,34 +144,16 @@ login.onsubmit = async (e) => {
   const password = secret.value;
   secret.value = "";
   const button = login.querySelector("button");
+  const otp = byId("otp").value.trim();
+  byId("otp").value = "";
   button.disabled = true;
   try {
     const data = await post("/login", {
       username: byId("username").value.trim(),
+      otp,
       password,
     });
-    key = data.csrf;
-    role = data.role;
-    touch();
-    if (data.reset) {
-      passwordScreen();
-      return;
-    }
-    const roles = {
-      requester: "Käyttäjä",
-      support: "IT-tuki",
-      admin: "Ylläpitäjä",
-    };
-    byId("account").textContent = data.username + " · " + roles[role];
-    byId("openLibrary").hidden = role !== "admin";
-    byId("openStats").hidden = role === "requester";
-    if (role === "requester") {
-      browse.textContent = "Omat pyynnöt";
-      byId("assist").textContent = "Tarkista luonnos";
-    }
-    gate.hidden = true;
-    main.hidden = nav.hidden = false;
-    show(false);
+    signedIn(data);
   } catch (err) {
     key = "";
     notice.textContent =
@@ -764,3 +746,126 @@ byId("openLibrary").onclick = () =>
       });
     }
   });
+
+function signedIn(data) {
+  byId("sso").hidden = true;
+  byId("audit").hidden = data.role !== "admin";
+  byId("passwordButton").hidden = Boolean(data.external);
+  byId("mfa").hidden = Boolean(data.external || data.mfa);
+  key = data.csrf;
+  role = data.role;
+  touch();
+  if (data.reset) {
+    passwordScreen();
+    return;
+  }
+  const roles = {
+    requester: "Käyttäjä",
+    support: "IT-tuki",
+    admin: "Ylläpitäjä",
+  };
+  byId("account").textContent = data.username + " · " + roles[role];
+  byId("openLibrary").hidden = role !== "admin";
+  byId("openStats").hidden = role === "requester";
+  if (role === "requester") {
+    browse.textContent = "Omat pyynnöt";
+    byId("assist").textContent = "Tarkista luonnos";
+  }
+  gate.hidden = true;
+  main.hidden = nav.hidden = false;
+  show(false);
+}
+async function initSignIn() {
+  const hash = location.hash;
+  if (hash === "#mfa-enabled") {
+    notice.textContent =
+      "Kaksivaiheinen kirjautuminen on käytössä. Odota seuraavaa koodia ja kirjaudu uudelleen.";
+  }
+  if (hash.startsWith("#sso") || hash === "#mfa-enabled")
+    history.replaceState(null, "", "/");
+  try {
+    if (hash === "#sso") {
+      signedIn(await post("/sso/resume", {}));
+      return;
+    }
+    if (hash === "#sso-failed")
+      notice.textContent =
+        "Microsoft-kirjautuminen epäonnistui. Tarkista käyttöoikeus.";
+    const features = await (await fetch("/features")).json();
+    byId("sso").hidden = !features.entra || Boolean(key);
+  } catch {
+    notice.textContent = "Kirjautumispalveluun ei saatu yhteyttä.";
+  }
+}
+byId("sso").onclick = async () => {
+  try {
+    location.assign((await post("/sso/start", {})).url);
+  } catch {
+    notice.textContent = "Microsoft-kirjautuminen ei ole käytettävissä.";
+  }
+};
+byId("audit").onclick = () =>
+  view("Viimeiset tapahtumat", "/audit", {}, (data) => {
+    add("small", "100 uusinta tapahtumaa · UTC");
+    const terms = {
+      login: "Kirjautuminen",
+      "login entra": "Microsoft-kirjautuminen",
+      request: "Pyyntö",
+      completed: "Valmis",
+      "backup verified": "Varmuuskopio tarkistettu",
+      "backup failed": "Varmuuskopio epäonnistui",
+      manage: "Hallinta",
+      Denied: "Estetty",
+      Unauthorized: "Tunnistautuminen epäonnistui",
+      Limited: "Yritysraja täynnä",
+      Conflict: "Ristiriita",
+      "/mfa/start": "Tunnistussovelluksen käyttöönotto",
+      "/mfa/confirm": "Tunnistussovellus vahvistettu",
+    };
+    for (const [stamp, actor, event] of data.events) {
+      const [first, ...rest] = event.split(" ");
+      add(
+        "p",
+        stamp +
+          " · " +
+          actor +
+          " · " +
+          (terms[event] || [terms[first] || first, ...rest].join(" ")),
+      );
+    }
+  });
+byId("mfa").onclick = () => {
+  openPanel("Kaksivaiheinen kirjautuminen");
+  add(
+    "p",
+    "Tarvitset tunnistussovelluksen. Tallenna luonnos ennen jatkamista. Käyttöönotto kirjaa sinut ulos.",
+  );
+  const proof = add("input", "", add("label", "Nykyinen salasana"));
+  proof.type = "password";
+  proof.autocomplete = "current-password";
+  action("Aloita käyttöönotto", async () => {
+    const version = generation;
+    const data = await post("/mfa/start", { password: proof.value });
+    if (version !== generation || !panel.open) return;
+    openPanel("Lisää tunnistussovellukseen");
+    add(
+      "p",
+      "Syötä avain tunnistussovellukseen käsin. Valitse aikaperusteinen koodi. Älä jaa avainta.",
+    );
+    add("strong", data.seed);
+    const code = add("input", "", add("label", "Kuusinumeroinen koodi"));
+    code.inputMode = "numeric";
+    code.maxLength = 6;
+    action("Vahvista ja kirjaudu ulos", async () => {
+      try {
+        await post("/mfa/confirm", { otp: code.value.trim() });
+        location.replace("/#mfa-enabled");
+        location.reload();
+      } catch {
+        openPanel("Vahvistus epäonnistui");
+        add("p", "Aloita käyttöönotto uudelleen uudella avaimella.");
+      }
+    });
+  });
+};
+initSignIn();

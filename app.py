@@ -5,6 +5,8 @@ import os
 import re
 from http.cookies import SimpleCookie, CookieError
 import identity
+import entra
+import backups
 import vault
 from waitress import serve
 from pathlib import Path
@@ -28,7 +30,13 @@ INDEX = {}
 
 
 def ollama(route, **body):
-    with closing(HTTPConnection("127.0.0.1", 11434, timeout=180)) as client:
+    host = (
+        "host.docker.internal"
+        if os.getenv("SUPPORT_CONTAINER") == "1"
+        and os.getenv("SUPPORT_DOCKER_OLLAMA") == "1"
+        else "127.0.0.1"
+    )
+    with closing(HTTPConnection(host, 11434, timeout=180)) as client:
         client.request(
             "POST",
             "/api/" + route,
@@ -219,6 +227,7 @@ class Application:
         self.secure = self.origin.startswith("https:")
         self.cookie = "__Host-support" if self.secure else "support_local"
         self.sessions = identity.Sessions()
+        self.entra = entra.configured(self.origin)
 
     def session_cookie(self, token):
         value = f"{self.cookie}={token}; HttpOnly; Path=/; SameSite=Strict"
@@ -229,6 +238,14 @@ class Application:
         return ("Set-Cookie", value)
 
     def dispatch(self, env, path, data, db):
+        if path == "/sso/start" and self.entra:
+            url, binder = self.entra.start()
+            return dict(url=url), [
+                (
+                    "Set-Cookie",
+                    f"__Host-flow={binder}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=300",
+                )
+            ]
         if path == "/login":
             token, result = self.sessions.login(db, data)
             identity.event(db, result["username"], "login")
@@ -236,9 +253,38 @@ class Application:
         cookies = SimpleCookie(env.get("HTTP_COOKIE", ""))
         if self.cookie not in cookies:
             raise identity.Unauthorized()
+        if path == "/sso/resume" and self.entra:
+            token = cookies[self.cookie].value
+            with self.sessions.lock:
+                row = self.sessions.sessions.get(identity.token_id(token))
+                if not row:
+                    raise identity.Unauthorized()
+                self.sessions.verify(db, token, row[4], "/mask")
+                user = db.execute(
+                    "SELECT role FROM accounts WHERE username=? AND external IS NOT NULL",
+                    (row[0],),
+                ).fetchone()
+                if not user:
+                    raise identity.Denied()
+                return dict(
+                    username=row[0], role=user[0], csrf=row[4], external=True
+                ), []
         name, role, version = self.sessions.verify(
             db, cookies[self.cookie].value, env.get("HTTP_X_CSRF", ""), path
         )
+        env["support.actor"] = name
+        if path == "/audit":
+            return dict(
+                events=db.execute(
+                    "SELECT created_at,username,action FROM events ORDER BY id DESC LIMIT 100"
+                ).fetchall()
+            ), []
+        if path in ("/mfa/start", "/mfa/confirm"):
+            answer = self.sessions.setup(
+                db, name, version, env["HTTP_X_CSRF"], path, data
+            )
+            identity.event(db, name, path)
+            return answer, [self.session_cookie("")] if path == "/mfa/confirm" else []
         if path in (
             "/logout",
             "/ticket",
@@ -278,6 +324,26 @@ class Application:
         path = env["PATH_INFO"]
         if env.get("HTTP_HOST") != self.origin.split("//")[1]:
             return reply("403 Forbidden")
+        if env["REQUEST_METHOD"] == "GET" and path == "/features":
+            return reply("200 OK", dict(entra=bool(self.entra)))
+        if env["REQUEST_METHOD"] == "GET" and path == "/entra/callback" and self.entra:
+            headers = [
+                (
+                    "Set-Cookie",
+                    "__Host-flow=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0",
+                )
+            ]
+            try:
+                binder = SimpleCookie(env.get("HTTP_COOKIE", ""))["__Host-flow"].value
+                ref = self.entra.finish(env.get("QUERY_STRING", ""), binder)
+                with closing(vault.connect()) as db:
+                    token, result = self.sessions.external_login(db, ref)
+                    identity.event(db, result["username"], "login entra")
+                headers.extend([self.session_cookie(token), ("Location", "/#sso")])
+            except Exception:
+                # Never surface provider errors, codes or token payloads.
+                headers.append(("Location", "/#sso-failed"))
+            return reply("303 See Other", extra=headers)
         if env["REQUEST_METHOD"] == "GET" and path in ASSETS:
             name, mime = ASSETS[path]
             return reply(
@@ -297,7 +363,36 @@ class Application:
             if not isinstance(data, dict):
                 raise ValueError()
             with closing(vault.connect()) as db:
-                result, extra = self.dispatch(env, path, data, db)
+                try:
+                    result, extra = self.dispatch(env, path, data, db)
+                except (
+                    identity.Denied,
+                    identity.Unauthorized,
+                    identity.Limited,
+                    Conflict,
+                ) as exc:
+                    route = (
+                        path
+                        if path
+                        in identity.COMMON
+                        | identity.STAFF
+                        | identity.ADMIN
+                        | {"/login"}
+                        else "unknown"
+                    )
+                    identity.event(
+                        db,
+                        env.get("support.actor", "-"),
+                        type(exc).__name__ + " " + route,
+                    )
+                    raise
+                if path in ("/save", "/update", "/password", "/withdraw", "/approve"):
+                    suffix = (
+                        " #" + str(result["id"]) if path in ("/save", "/update") else ""
+                    )
+                    identity.event(
+                        db, env["support.actor"], "completed " + path + suffix
+                    )
             return reply("200 OK", result, extra)
         except identity.Limited:
             return reply("429 Too Many Requests")
@@ -318,10 +413,11 @@ if __name__ == "__main__":
     with closing(vault.connect()) as connection:
         support.initialize(connection)
     application = Application(os.getenv("SUPPORT_ORIGIN"))
+    backups.start()
     print(application.origin, flush=True)
     serve(
         application,
-        host="127.0.0.1",
+        host="0.0.0.0" if os.getenv("SUPPORT_CONTAINER") == "1" else "127.0.0.1",
         port=8765,
         threads=6,
         connection_limit=48,

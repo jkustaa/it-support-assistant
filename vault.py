@@ -14,6 +14,8 @@ KEY = Path(os.environ.get("SUPPORT_KEY_FILE", ROOT / ".private" / "database.key"
 
 
 def create_key():
+    if os.getenv("SUPPORT_KMS_ARN") or os.getenv("SUPPORT_KMS_BLOB"):
+        raise ValueError("Initialize locally before enabling KMS")
     KEY.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with KEY.open("xb") as file:
         os.fchmod(file.fileno(), 0o600)
@@ -21,12 +23,28 @@ def create_key():
 
 
 def raw_key():
+    arn = os.getenv("SUPPORT_KMS_ARN")
+    blob = os.getenv("SUPPORT_KMS_BLOB")
+    if arn or blob:
+        if not arn or not blob:
+            raise ValueError("Incomplete KMS configuration")
+        from kms import unwrap
+
+        key = unwrap(arn, blob)
+    else:
+        key = local_key()
+    if len(key) != 32:
+        raise ValueError("Invalid key size")
+    return "x'" + key.hex() + "'"
+
+
+def local_key():
     if KEY.is_symlink() or stat.S_IMODE(KEY.stat().st_mode) & 0o077:
         raise PermissionError("Key file must be private")
     key = KEY.read_bytes()
     if len(key) != 32:
         raise ValueError("Expected 32 byte database key")
-    return "x'" + key.hex() + "'"
+    return key
 
 
 def connect(path=None, *, create=False):

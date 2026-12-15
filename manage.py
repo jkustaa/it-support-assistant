@@ -9,6 +9,8 @@ from contextlib import closing
 import identity
 import support
 import vault
+import backups
+from pathlib import Path
 
 
 def read_password():
@@ -43,8 +45,39 @@ def main():
             cmd.add_argument("name")
         if action == "create":
             cmd.add_argument("role", choices=identity.ROLES)
+    commands.add_parser("backup")
+    check = commands.add_parser("check")
+    check.add_argument("source", type=Path)
+    restore = commands.add_parser("restore")
+    restore.add_argument("source", type=Path)
+    restore.add_argument("destination", type=Path)
+    wrap = commands.add_parser("wrap-key")
+    wrap.add_argument("arn")
+    wrap.add_argument("destination", type=Path)
+    commands.add_parser("reset-mfa").add_argument("name")
+    entra = commands.add_parser("entra")
+    entra.add_argument("name")
+    entra.add_argument("role", choices=identity.ROLES)
+    entra.add_argument("tenant")
+    entra.add_argument("oid")
     args = parser.parse_args()
     action = args.action
+    if action == "backup":
+        print(backups.snapshot())
+        return
+    if action == "check":
+        backups.check_restore(args.source)
+        print("Palautustesti onnistui.")
+        return
+    if action == "restore":
+        backups.restore(args.source, args.destination)
+        print("Palautettu erilliseen tiedostoon.")
+        return
+    if action == "wrap-key":
+        import kms
+
+        kms.wrap(vault.local_key(), args.arn, args.destination)
+        return
     if action in ("init", "migrate"):
         if action == "init" and vault.DATABASE.exists():
             raise SystemExit("Tietokanta on jo olemassa.")
@@ -64,21 +97,30 @@ def main():
         print("Valmis. Ensimmäinen käyttäjä on admin.")
         return
     with closing(vault.connect()) as db, db:
-        if action == "events":
+        identity.initialize(db)
+        if action == "entra":
+            identity.create_entra(db, args.name, args.role, args.tenant, args.oid)
+        elif action == "reset-mfa":
+            if not db.execute(
+                "UPDATE accounts SET totp=NULL,last_step=-1,generation=generation+1 WHERE username=? AND external IS NULL",
+                (args.name,),
+            ).rowcount:
+                raise SystemExit("Tuntematon paikallinen käyttäjä.")
+        elif action == "events":
             for row in db.execute(
                 "SELECT created_at,username,action FROM events ORDER BY id DESC LIMIT 100"
             ):
                 print(*row)
         elif action == "list":
             for row in db.execute(
-                "SELECT username,role,enabled FROM accounts ORDER BY username"
+                "SELECT username,role,enabled,totp IS NOT NULL,external IS NOT NULL FROM accounts ORDER BY username"
             ):
                 print(*row)
         elif action == "create":
             identity.create(db, args.name, args.role, read_password(), True)
         elif action == "reset":
             if not db.execute(
-                "UPDATE accounts SET digest=?,generation=generation+1,reset=1 WHERE username=?",
+                "UPDATE accounts SET digest=?,generation=generation+1,reset=1 WHERE username=? AND external IS NULL",
                 (identity.password(read_password()), args.name),
             ).rowcount:
                 raise SystemExit("Tuntematon käyttäjä.")
@@ -88,6 +130,8 @@ def main():
                 (int(action == "enable"), args.name),
             ).rowcount:
                 raise SystemExit("Tuntematon käyttäjä.")
+        if action not in ("list", "events"):
+            identity.event(db, args.name, "manage " + action)
 
 
 if __name__ == "__main__":

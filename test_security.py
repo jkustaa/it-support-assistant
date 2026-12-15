@@ -1,6 +1,8 @@
 """Authenticated integration tests against disposable encrypted databases."""
 
 import json
+import os
+import pyotp
 import secrets
 import sqlite3
 import tempfile
@@ -20,6 +22,21 @@ import vault
 
 class VaultTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(
+            patch.dict(
+                os.environ,
+                {
+                    k: ""
+                    for k in (
+                        "SUPPORT_KMS_ARN",
+                        "SUPPORT_KMS_BLOB",
+                        "SUPPORT_ENTRA_TENANT",
+                        "SUPPORT_ENTRA_CLIENT",
+                        "SUPPORT_ENTRA_SECRET_FILE",
+                    )
+                },
+            )
+        )
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
@@ -211,6 +228,38 @@ class HttpTests(unittest.TestCase):
                 "SELECT username,action FROM events ORDER BY id"
             ).fetchall()
         self.assertEqual(events, [("alice", "login"), ("alice", "request /tickets")])
+
+    def test_two_factor_http(self):
+        self.start()
+        self.login("alice")
+        self.request("/audit", status=403)
+        seed = self.request("/mfa/start", dict(password=self.password))["seed"]
+        with patch("identity.time.time", return_value=1800000000):
+            self.request("/mfa/confirm", dict(otp=pyotp.TOTP(seed).at(1800000000)))
+        self.request("/tickets", status=401)
+        self.request("/login", dict(username="alice", password=self.password), 401)
+        with patch("identity.time.time", return_value=1800000030):
+            self.request(
+                "/login",
+                dict(
+                    username="alice",
+                    password=self.password,
+                    otp=pyotp.TOTP(seed).at(1800000030),
+                ),
+            )
+        self.request("/tickets")
+        with closing(vault.connect()) as db:
+            events = str(db.execute("SELECT action FROM events").fetchall())
+        self.assertNotIn(seed, events)
+        self.assertIn("Denied /audit", events)
+
+    def test_admin_events(self):
+        self.start()
+        self.login("admin")
+        self.password = secrets.token_urlsafe(27)
+        self.request("/password", dict(password=self.password))
+        self.login("admin")
+        self.assertIn("completed /password", str(self.request("/audit")))
 
     def test_expiry(self):
         self.start()

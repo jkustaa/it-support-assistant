@@ -13,3 +13,5 @@ access.key
 *.key
 *.secret
 *.pem
+.backups/
+*.kms
