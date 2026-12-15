@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fi">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>IT-tuki | Tukityöpöytä</title>
+  <link rel="stylesheet" href="/style.css" />
+  <script defer src="/ui.js"></script>
+  <header>
+    <svg
+      width="32"
+      height="32"
+      viewBox="0 0 32 32"
+      fill="none"
+      stroke="#90eed6"
+      stroke-width="2.5"
+    >
+      <path d="M4 20v-5a12 12 0 0 1 24 0v7q0 6-12 6" />
+      <rect x="4" y="14" width="6" height="10" rx="3" />
+      <rect x="22" y="14" width="6" height="10" rx="3" />
+    </svg>
+    IT-tuki <small>● &nbsp; Paikallinen työtila</small>
+  </header>
+  <aside id="gate">
+    <h2>Avaa työtila</h2>
+    <small
+      >Automaattinen lukitus 15 minuutin käyttämättömyyden jälkeen tyhjentää
+      luonnokset. Anna palvelimen käynnistyessä luotu avain. Löydät sen
+      projektikansion tiedostosta access.key.</small
+    >
+    <form id="login">
+      <label
+        >Käyttöavain<input
+          id="secret"
+          type="password"
+          autocomplete="off"
+          required
+          maxlength="128"
+      /></label>
+      <button class="primary">Avaa</button>
+    </form>
+    <output id="notice"></output>
+  </aside>
+  <nav hidden>
+    <button id="home">Keskustelu</button><button id="browse">Tukipyynnöt</button
+    ><button id="lock">Lukitse</button>
+  </nav>
+  <main hidden>
+    <article id="archive" hidden>
+      <section>
+        <h2>Tukipyynnöt</h2>
+        <button id="refresh">Päivitä</button>
+      </section>
+      <small>Uusimmat ensin · ajat UTC-aikavyöhykkeellä</small>
+      <div id="items"></div>
+      <button id="more" hidden>Näytä lisää</button>
+    </article>
+    <article id="conversation">
+      <section>
+        <h2>Keskustelu</h2>
+        <button id="resetChat">＋ Uusi keskustelu</button>
+      </section>
+      <div id="log" role="log">
+        <strong>Miten voin auttaa?</strong>
+        <p>
+          Kerro, mikä ei toimi. Etsin ratkaisua paikallisista ohjeista ja
+          siirrän ensimmäisen viestisi tukipyyntöluonnokseen.
+        </p>
+        <div class="row" id="examples">
+          <button>Tulostin ei tulosta</button><button>Näyttö on pimeä</button
+          ><button>Mikrofoni ei toimi</button>
+        </div>
+      </div>
+      <div role="status" id="busy"></div>
+      <form id="chatForm">
+        <footer>
+          <textarea
+            id="msg"
+            rows="2"
+            required
+            maxlength="600"
+            placeholder="Kirjoita viesti…"
+            aria-label="Viesti"
+          ></textarea
+          ><button class="primary" id="send">Lähetä</button>
+        </footer>
+      </form>
+      <small>Käytä vain keksittyjä tietoja. Älä kirjoita salasanoja.</small>
+    </article>
+    <aside>
+      <h2 id="heading">Tukipyyntöluonnos</h2>
+      <small id="hint"
+        >Tarkista ja täydennä tiedot. Pyyntö tallennetaan vain tälle
+        koneelle.</small
+      >
+      <form id="ticket">
+        <label
+          >Ongelma<textarea
+            id="issue"
+            required
+            maxlength="2000"
+            rows="4"
+            placeholder="Mikä ei toimi?"
+          ></textarea>
+        </label>
+        <label
+          >Vaikutus<textarea
+            id="impact"
+            required
+            maxlength="2000"
+            rows="3"
+            placeholder="Ketä ongelma koskee ja mitä se estää?"
+          ></textarea>
+        </label>
+        <label
+          >Kokeillut ratkaisut<textarea
+            id="attempted"
+            required
+            maxlength="2000"
+            rows="3"
+            placeholder="Mitä olet jo kokeillut?"
+          ></textarea>
+        </label>
+        <button class="primary" id="save">Tallenna paikallisesti</button>
+      </form>
+      <output id="result"></output>
+    </aside>
+  </main>
+</html>

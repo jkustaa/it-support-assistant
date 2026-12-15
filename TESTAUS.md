@@ -1,0 +1,26 @@
+# Testaus 15.12.2026
+
+Intel MacBook Air, 8 Gt RAM, macOS ja Python 3.12. Vain kuvitteellista aineistoa.
+
+## Toistettavat tarkistukset
+
+`python3.12 -m unittest -v` läpäisi 15 testiä. Mukana ovat komentorivin tallennus ja peruminen, 18 ohjeen avainsanat, jatkokysymys, mallikutsujen virheet, epäselvä osuma, syötteiden rajat, vanhan tietokannan päivitys, sivutus sekä kahden muokkauksen ristiriita. HTTP-testi avaa hetkeksi paikallisen portin ja tarkistaa myös puuttuvan ja väärän avaimen, vieraan alkuperän, väärän Host-otsakkeen ja sisältötyypin. JavaScriptin syntaksi tarkistettiin komennolla `node --check ui.js`.
+
+`python3.12 evaluate.py` mittaa palvelimen hakufunktion ilman selainta. Yksi paikallinen ajo todellisilla malleilla tuotti seuraavat tulokset.
+
+| Kysymys | Tulos | Aika |
+| --- | --- | ---: |
+| Tulostin ei tulosta | KB-001 | 0,001 s |
+| Ulkoisen näytön kuva puuttuu | KB-002 | alle 0,001 s |
+| Langattomaan verkkoon yhdistäminen epäonnistuu | KB-004 | alle 0,001 s |
+| Kokouksessa muut eivät kuule minua | KB-003 | alle 0,001 s |
+| Sähköpostini ei päivity | KB-006 | 47,003 s |
+| Kahvinkeitin vuotaa | ei osumaa | 2,796 s |
+
+Ensimmäiset neljä hakua eivät kutsuneet malleja. Viides sisälsi ohjeiden vektoroinnin ja mallin tekemän luokittelun. Kuudes käytti valmiita ohjevektoreita. Ensimmäisessä kokeilussa malli hylkäsi sähköpostiohjeen. Tarkennettu luokitteluohje auttoi tässä ajossa.
+
+Nämä ovat kehityksen aikana käytettyjä esimerkkejä. Niistä ei voi päätellä yleistä osumatarkkuutta. Kosinisamankaltaisuuden raja 0,50 ja ero toiseksi parhaaseen 0,10 ovat kokeellisia. Avainsanat voivat osua myös kielteisiin ilmauksiin. Seuraava arviointi tarvitsee erillisen aineiston, jossa on kirjoitusvirheitä, useita oireita ja aihepiirin ulkopuolisia kysymyksiä.
+
+## Selaintesti
+
+Erillisessä väliaikaisessa tietokannassa avattiin työtila, haettiin tulostusohje KB-001, avattiin valmiiksi luotu testipyyntö, muokattiin kuvausta ja vahvistettiin tallennus. Uudelleen avattaessa näkyivät muutettu teksti ja versio 2. Uuden pyynnön tallennus tarkistettiin automaattitesteissä. Työpaikan palvelinta, monen käyttäjän kuormaa tai riippumatonta tietoturva-auditointia ei testattu.
