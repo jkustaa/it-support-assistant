@@ -20,32 +20,60 @@
       <rect x="4" y="14" width="6" height="10" rx="3" />
       <rect x="22" y="14" width="6" height="10" rx="3" />
     </svg>
-    IT-tuki <small>● &nbsp; Paikallinen työtila</small>
+    IT-tuki <small id="account">Suojattu työtila</small>
   </header>
   <aside id="gate">
-    <h2>Avaa työtila</h2>
+    <h2>Kirjaudu IT-tukeen</h2>
     <small
-      >Automaattinen lukitus 15 minuutin käyttämättömyyden jälkeen tyhjentää
-      luonnokset. Anna palvelimen käynnistyessä luotu avain. Löydät sen
-      projektikansion tiedostosta access.key.</small
+      >Istunto sulkeutuu 15 minuutin käyttämättömyyden jälkeen. Tallenna työsi
+      ajoissa.</small
     >
     <form id="login">
       <label
-        >Käyttöavain<input
+        >Käyttäjätunnus<input
+          id="username"
+          autocomplete="username"
+          required
+          maxlength="48"
+      /></label>
+      <label
+        >Salasana<input
           id="secret"
           type="password"
-          autocomplete="off"
+          autocomplete="current-password"
           required
           maxlength="128"
       /></label>
-      <button class="primary">Avaa</button>
+      <button class="primary">Kirjaudu</button>
+    </form>
+    <form id="change" hidden>
+      <label
+        >Uusi salasana (15–128 merkkiä)<input
+          id="newPassword"
+          type="password"
+          autocomplete="new-password"
+          minlength="15"
+          maxlength="128"
+          required
+      /></label>
+      <label
+        >Toista uusi salasana<input
+          id="repeat"
+          type="password"
+          autocomplete="new-password"
+          required
+          maxlength="128"
+      /></label>
+      <button class="primary">Vaihda salasana</button>
     </form>
     <output id="notice"></output>
   </aside>
   <nav hidden>
     <button id="home">Keskustelu</button><button id="browse">Tukipyynnöt</button
     ><button id="openLibrary">Ohjepankki</button
-    ><button id="openStats">Tilastot</button><button id="lock">Lukitse</button>
+    ><button id="openStats">Tilastot</button
+    ><button id="passwordButton">Vaihda salasana</button
+    ><button id="lock">Kirjaudu ulos</button>
   </nav>
   <main hidden>
     <article id="archive" hidden>
@@ -116,8 +144,8 @@
     <aside>
       <h2 id="heading">Tukipyyntöluonnos</h2>
       <small id="hint"
-        >Voit täyttää pyynnön ilman keskustelua. Tiedot jäävät paikalliseen
-        rekisteriin.</small
+        >Voit täyttää pyynnön ilman keskustelua. Tukihenkilöt näkevät
+        tallennetun pyynnön.</small
       >
       <form id="ticket">
         <label
@@ -175,7 +203,7 @@
           Tarkista ja ehdota prioriteettia
         </button>
         <button type="button" id="reuse" hidden>Tee ratkaisusta ohje</button>
-        <button class="primary" id="save">Tallenna paikallisesti</button>
+        <button class="primary" id="save">Tallenna tukipyyntö</button>
       </form>
       <output id="result"></output>
     </aside>

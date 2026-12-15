@@ -1,12 +1,51 @@
 # IT Support Assistant
 
-Suomenkielinen työkalu lähituen ensiarvioon. Käyttäjä voi etsiä ohjeen, kirjata ongelman vaikutuksen ja täydentää tukipyyntöä myöhemmin. Sovellus toimii yhdellä koneella Pythonin standardikirjastolla. Paikallinen Ollama täydentää hakua.
+Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tukipyynnön suoraan. Tukihenkilö käsittelee pyynnöt ja seuraa ratkaisuaikoja. Ylläpitäjä tarkistaa yhteiseen hakuun päätyvät ohjeet.
 
-**Käyttöraja** · Yhden käyttäjän työnäyte kuvitteelliselle aineistolle. Tietokanta on salaamaton. Älä syötä henkilötietoja, salasanoja tai yrityksen aineistoa. Lue [tietoturva ja palvelinkokeilun rajat](SECURITY.md).
+**0.4.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
 
-## Uutta versiossa 0.3.0
+## Käynnistys Macilla tai Linuxilla
 
-**Kokeile ilman verkkoyhteyttä.** [Käynnistä työtila](#kokeile-kahdessa-minuutissa), kirjoita ongelmaksi ”VPN ei toimi” ja vaikutukseksi ”Koko toimipiste”. Valitse **Tarkista ja ehdota prioriteettia**. Saat yhteenvedon, luokan ja perustellun P1-ehdotuksen. Voit sulkea ehdotuksen tai käyttää sitä lomakkeella. Päätä itse, vastaako kiireellisyys tilannetta.
+Asenna uv ja käytä yksityistä projektihakemistoa. Ensimmäinen asennus tarvitsee verkkoyhteyden pakettien hakemiseen. Käytä lukittuja riippuvuuksia. Aiempi --no-project-käynnistys ei enää riitä.
+
+```sh
+uv sync --locked --python 3.12 --no-build
+.venv/bin/python manage.py init
+.venv/bin/python app.py
+```
+
+**Valitse vain yksi alustustapa.** Uudelle kannalle init kysyy admin-tunnuksen salasanan. Jos päivität salaamatonta versiota 0.3.0, pysäytä sovellus ja komentorivityökalu, ota suojattu varmuuskopio ja käytä init-komennon tilalla `.venv/bin/python manage.py migrate`. Muunnos tarkistaa eheyttä ja vertaa vanhoja rivejä ennen tiedoston vaihtamista. Aiemmat pyynnöt ovat omistajattomia ja näkyvät vain tuelle ja ylläpitäjälle. Jos kanta on jo salattu ja alustettu, käynnistä pelkkä app.py.
+
+Avaa [paikallinen työtila](http://127.0.0.1:8765/). Käyttäjätunnus on `admin`. Jos alustus tehtiin valinnaisella `--bootstrap`-asetuksella, ensisalasana on tiedostossa `.private/initial.secret` oletuspolkuja käytettäessä. Macilla voit kopioida sen komennolla `pbcopy < .private/initial.secret`. Vaihda salasana, kirjaudu uudelleen, tyhjennä leikepöytä ja poista käytöstä poistunut ensisalasanatiedosto. **Säilytä tietokannan avain .private/database.key**. Se ei ole salasana.
+
+## Kuka saa tehdä mitä?
+
+| Toiminto | Käyttäjä | IT-tuki | Ylläpitäjä |
+| --- | --- | --- | --- |
+| Keskustelu, luonnos ja pyynnön luonti | Kyllä | Kyllä | Kyllä |
+| Pyyntöjen haku ja lukeminen | Vain omat | Kaikki | Kaikki |
+| Muokkaus, tilat, priorisointi ja tilastot | Ei | Kyllä | Kyllä |
+| Ohjeiden hyväksyntä, poisto ja valinnainen verkkohaku | Ei | Ei | Kyllä |
+
+Tavallinen pyyntö alkaa tilasta Uusi ja prioriteetista P3. Hakutulosten määrät on rajattu samaan joukkoon kuin näkyvät pyynnöt. Kaikki käyttäjät voivat saada hyväksyttyjä ohjeita chatbotissa. Selaimen ylläpitäjärooli ei anna komentotulkin tai palvelimen hallintaoikeutta.
+
+### Käyttäjien hallinta palvelimen päätteessä
+
+```sh
+.venv/bin/python manage.py create testi requester
+.venv/bin/python manage.py create tukija support
+.venv/bin/python manage.py list
+.venv/bin/python manage.py reset testi
+.venv/bin/python manage.py disable testi
+.venv/bin/python manage.py enable testi
+.venv/bin/python manage.py events
+```
+
+Komennot ovat erillisiä esimerkkejä. Roolit ovat requester, support ja admin. Tunnus on 3–48 merkkiä, pieniä englannin kirjaimia, numeroita, pisteitä, alaviivoja tai yhdysmerkkejä. Uuden tunnuksen ja salasanan palautuksen jälkeen salasana on vaihdettava selaimessa. Käytä vähintään 15 merkkiä. Älä anna salasanoja komentoriviargumentteina. Käyttäjän sulkeminen katkaisee oikeudet seuraavassa pyynnössä.
+
+## Viisi rajattua tehtävätoimintoa
+
+**Kokeile ilman verkkoyhteyttä.** Käynnistä työtila yllä olevilla ohjeilla, kirjoita ongelmaksi ”VPN ei toimi” ja vaikutukseksi ”Koko toimipiste”. Valitse **Tarkista ja ehdota prioriteettia**. Saat yhteenvedon, luokan ja perustellun P1-ehdotuksen. Voit sulkea ehdotuksen tai käyttää sitä lomakkeella. Päätä itse, vastaako kiireellisyys tilannetta.
 
 | Tehtävä | Toteutus ja rajaus |
 | --- | --- |
@@ -18,7 +57,7 @@ Suomenkielinen työkalu lähituen ensiarvioon. Käyttäjä voi etsiä ohjeen, ki
 
 Nämä tehtäväagentit ovat rajattuja ohjelmatoimintoja. Vain semanttinen haku käyttää malleja. Tehtävät eivät käynnistä toisiaan itsenäisesti. **Tilastot** näyttää koko rekisterin tilat, prioriteetit, myöhässä olevat avoimet pyynnöt sekä ratkaistujen pyyntöjen keskimääräisen ajan ja tavoiteosuman. Viiva tarkoittaa, ettei ratkaisuja ole.
 
-### Ratkaisusta uusi ohje
+### Ratkaisusta uusi ohje ylläpitäjänä
 
 1. Avaa **Tukipyynnöt → Ratkaisuarkisto** ja valitse tallennettu ratkaisu.
 2. Valitse **Tee ratkaisusta ohje**. Tarkista ongelmasta ja ratkaisusta esitäytetyt tekstit. Pitkät tekstit katkaistaan 100 ja 600 merkkiin.
@@ -32,12 +71,12 @@ Ohje on itsenäinen kopio. Alkuperäisen tukipyynnön muokkaaminen tai avaaminen
 Tavallinen käynnistys pitää verkkohaun pois päältä. Jos käyttö on sallittua, pysäytä ensin vanha palvelin ja käynnistä macOS- tai Linux-päätteessä:
 
 ```sh
-SUPPORT_WEB=1 uv run --offline --no-project --python 3.12 python app.py
+SUPPORT_WEB=1 .venv/bin/python app.py
 ```
 
-Asetus `--offline` koskee uv:n paketinhallintaa. Valitse **Ohjepankki** ja hae [Macin Wi-Fi-ohje](https://support.apple.com/fi-fi/101588) tai [kameraohje](https://support.apple.com/fi-fi/102437). Selain näyttää otteen. Tarkista lähde ja kirjoita lyhyt oma ohje 10 minuutin kuluessa. Esikatselun voi sulkea tallentamatta. Verkkohaku ei käynnisty keskustelusta. Jos organisaation verkkosäännöt estävät haun, käytä paikallista ohjepankkia.
+Valitse ylläpitäjänä **Ohjepankki** ja hae [Macin Wi-Fi-ohje](https://support.apple.com/fi-fi/101588) tai [kameraohje](https://support.apple.com/fi-fi/102437). Selain näyttää otteen. Tarkista lähde ja kirjoita lyhyt oma ohje 10 minuutin kuluessa. Esikatselun voi sulkea tallentamatta. Verkkohaku ei käynnisty keskustelusta. Jos organisaation verkkosäännöt estävät haun, käytä paikallista ohjepankkia.
 
-## Tukipyynnön käsittely
+## Tukipyynnön käsittely tukihenkilönä
 
 **Siirry suoraan tukipyyntöön** vie lomakkeelle ilman keskustelua. Sama ohjekortti näytetään vain kerran keskustelussa. Toistuva kysymys, ”Ei auttanut” tai kaksi peräkkäistä tuloksetonta hakua päättää ohjehaun. Uusi keskustelu aloittaa alusta.
 
@@ -56,16 +95,6 @@ Asetus `--offline` koskee uv:n paketinhallintaa. Valitse **Ohjepankki** ja hae [
 Nämä ovat esimerkkitavoitteita. [workflow.py](workflow.py) laskee määräajan luontihetkestä kalenteritunteina myös odotuksen ja viikonlopun aikana. Luettelossa määräajat ovat UTC-ajassa. Prioriteetin muutos laskee tavoitteen uudelleen alkuperäisestä luontiajasta myös ratkaistuille pyynnöille. Aikarajalla valmistunut ratkaisu on ajoissa. Yhteenveto kattaa koko rekisterin rajauksesta riippumatta. Valitse **Päivitä** tarkistaaksesi tilanteen. Seuranta koskee ratkaisuaikaa. Ensivastetta, työaikakalenteria tai taustahälytyksiä ei ole.
 
 Vanhoille pyynnöille asetetaan Uusi ja P3. Niiden alkuperäinen luontiaika säilyy, joten ne voivat näkyä myöhästyneinä heti päivityksen jälkeen.
-
-## Kokeile kahdessa minuutissa
-
-Käytä Pythonia 3.12 tai uudempaa. Aja projektikansiossa macOS:llä tai Linuxilla seuraava komento.
-
-```sh
-python3.12 app.py
-```
-
-Jos Python 3.12 on asennettu uv:n kautta, käytä komentoa `uv run --offline --no-project --python 3.12 python app.py`. Avaa [paikallinen työtila](http://127.0.0.1:8765/). Syötä projektikansioon syntyneen `access.key`-tiedoston sisältö. Macilla voit kopioida sen toisessa pääteikkunassa samasta kansiosta komennolla `pbcopy < access.key`. Tyhjennä leikepöytä käytön jälkeen. Avain vaihtuu käynnistyksessä. Ctrl+C pysäyttää palvelun.
 
 ### Esimerkkitapaus
 
@@ -105,13 +134,13 @@ flowchart TD
 ## Ylläpito ja testaaminen
 
 ```sh
-python3.12 -m unittest -v
-python3.12 evaluate.py
-python3.12 support.py
+.venv/bin/python -m unittest -v
+.venv/bin/python evaluate.py
+.venv/bin/python support.py
 ```
 
 Ensimmäinen komento ajaa automaattitestit ilman malleja. Toinen käyttää oikeaa paikallista Ollamaa ja muistitietokantaa. Kolmas avaa alkuperäisen komentorivityökalun. [Testitulokset ja rajoitteet](TESTAUS.md).
 
-Tietokanta `support.db` luodaan projektikansioon. Kopioi se talteen palvelimen ja komentorivityökalun ollessa pysäytettyinä ennen päivitystä. Käynnistys lisää aiempiin tukipyyntöihin versionumeron. Kolme alkuperäistä ohjetta ovat tiedostossa [support.py](support.py). Lisää uudet ohjeet [knowledge.py](knowledge.py)-listan loppuun, jotta tunnisteet säilyvät. Alustus lisää vain puuttuvat tunnisteet. Olemassa olevien ohjeiden päivitys edellyttää erillistä tietokantamuutosta.
+Salattu tietokanta `support.db` luodaan oletuksena projektikansioon. Kopioi se talteen palvelimen ja komentorivityökalun ollessa pysäytettyinä ennen päivitystä. Käynnistys lisää aiempiin tukipyyntöihin versionumeron. Kolme alkuperäistä ohjetta ovat tiedostossa [support.py](support.py). Lisää uudet ohjeet [knowledge.py](knowledge.py)-listan loppuun, jotta tunnisteet säilyvät. Alustus lisää vain puuttuvat tunnisteet. Olemassa olevien ohjeiden päivitys edellyttää erillistä tietokantamuutosta.
 
 Kehityksessä on käytetty Codexia koodin, testien ja dokumentaation laatimiseen.

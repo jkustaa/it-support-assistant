@@ -1,38 +1,30 @@
-# Tietoturva ja käyttörajat
+# Tietoturva 0.4.0
 
-Tämä versio on yhden käyttäjän harjoitusympäristö kuvitteelliselle aineistolle. Luottamus perustuu yksityiseen käyttöjärjestelmätiliin, suojattuun projektihakemistoon ja paikalliseen Ollama-asennukseen. Käytä omistajan hallitsemaa hakemistoa. Älä suorita pääkäyttäjänä.
+Sovellus on monen käyttäjän kokeilu luotetulla isäntäkoneella. Se ei ole riippumattomasti auditoitu tuotantopalvelu. Käytä kuvitteellista aineistoa. [Asennus ja käyttäjäroolit](README.md) · [Palvelinkokeilu](PALVELIN.md)
 
-| Riski | Toteutus | Jäljelle jäävä rajoite |
-| --- | --- | --- |
-| Vieras verkkosivu lukee pyynnöt | Vain 127.0.0.1, tarkka Host ja Origin, JSON ja satunnainen 256-bittinen käyttöavain | Sama käyttäjätili pääsee tiedostoihin suoraan |
-| Syöte tulkitaan koodiksi | SQL-parametrit, tekstinä renderöinti, CSP, sallitut staattiset tiedostot | Selaimen laajennukset ja päätelaitteen suojaus jäävät ylläpidolle |
-| Malli keksii haitallisen toimintaohjeen | Mallilta kelpaa vain totuusarvo. Lähde tulee tietokannasta | Väärä ohje voi silti tulla valituksi. Tarkista lähde |
-| Kahden välilehden muutokset törmäävät | Päivitys tarkistaa rivin version samassa SQL-lauseessa. Ristiriita palauttaa HTTP 409 | Muutoshistoriaa ei säilytetä |
-| Tiedot jäävät näkyville | Ei sovelluksen HTTP-käyttölokia, vastauksissa no-store, käyttöliittymän lukitus | SQLite on salaamaton. Tarkista myös Ollaman omat lokit, selaimen asetukset ja varmuuskopiot |
+## Luottamusrajat
 
-## Avaimen elinkaari
+- **Selain on käyttäjän hallinnassa.** Kehittäjätyökaluilla voi lukea oman istunnon tiedot ja muuttaa näkymää tai lähtevää pyyntöä. Palvelin tarkistaa jokaisen suojatun reitin istunnon, tilin voimassaolon, roolin ja tarvittaessa omistajan. Palvelin valitsee omistajan istunnosta ja rajaa käyttäjän luettelon, lukemisen ja laskurit tietokantakyselyssä. Vieraan ja puuttuvan pyynnön tunniste käsitellään samalla tavalla. Tuntematon reitti ei saa oikeutta. [OWASP, käyttöoikeuksien tarkistus](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
+- **Tietokantasyötteet.** Käyttäjän syötteet välitetään SQL-parametreina. Sarakkeet ja tietotyypit päivityksissä tulevat koodin kiinteästä luettelosta. Vanhan kannan vertailussa hyväksytään vain kolme tunnettua taulunimeä. Tekstit näytetään DOM-tekstinä ja CSP rajoittaa sisällön lataamista. Testit eivät todista kaikkien mahdollisten virheiden puuttumista. [OWASP, SQL-injektioiden ehkäisy](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)
+- **Salasanat.** Argon2id, 32 MiB, kolme kierrosta, yksi rinnakkaisuusaste ja kirjaston luoma yksilöllinen suola. Enintään kaksi samanaikaista laskentaa palvelinprosessissa. Minuutin ikkunassa rajoitetaan epäonnistuneita tai kesken olevia yrityksiä viiteen tunnusta ja 40:een prosessia kohden. Käytössä ei ole MFA:ta tai keskitettyä kertakirjautumista. [OWASP, salasanojen säilytys](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+- **Istunnot.** Yksi aktiivinen kirjautuminen tunnusta kohti. Uusi kirjautuminen korvaa vanhan. Palvelin säilyttää istuntotunnisteen tiivisteen RAM-muistissa. Istunto vanhenee 15 minuutissa viimeisestä hyväksytystä API-pyynnöstä ja viimeistään kahdeksassa tunnissa. Selain käyttää HttpOnly- ja SameSite=Strict-evästettä sekä erillistä CSRF-tunnistetta. Palvelin tarkistaa Host- ja Origin-otsakkeet. HTTPS-tilassa eväste on Secure ja nimessä on __Host-etuliite. Käytä paikallista HTTP-tilaa vain luotetulla koneella. Evästeitä ei eristetä portin perusteella. Älä aja epäluotettavia palveluita samassa osoitteessa.
+- **Lokit.** Salatussa events-taulussa pidetään enintään 5 000 tapahtumaa. Mukana ovat onnistuneet kirjautumiset sekä valittujen toimintojen pyynnöt roolitarkistuksen jälkeen. Loki sisältää UTC-ajan, tunnuksen ja toiminnon. Se ei osoita tapahtuman onnistumista eikä kata kaikkia hylkäyksiä, komentoriviä tai hallintatoimia. Tarkista erikseen välityspalvelimen lokit. Älä tallenna salasanoja, evästeitä, otsakkeita tai lomakkeita lokiin.
 
-Palvelin luo jokaisella käynnistyksellä uuden access.key-tiedoston. Unixissa tietokannan ja avaimen tavoiteoikeus on 0600. Käyttöliittymä pitää avaimen muistissa ja lähettää sen Authorization-otsakkeessa. Lukitus päivittää sivun ja hävittää keskeneräisen työn. Selainajastin voi viivästyä taustalla. Lukitus ei mitätöi kopioitua avainta. Jos avain paljastuu, pysäytä palvelin ja käynnistä se uudelleen. Tarkista myös leikepöydän historia.
+## Salaus ja palautus
 
-## Rajattu palvelinkokeilu
+[SQLCipher](https://www.zetetic.net/sqlcipher/sqlcipher-api/) käyttää satunnaista 32 tavun avainta. Sovellus tarkistaa salauskirjaston ja avaa kannan avaimella ennen tietojen lukemista. Väärä tai kadonnut avain ei käynnistä uuden kannan luontia. Avain on erillinen tiedosto. Oletusasetuksilla se on projektikansiossa, joten koko kansio avaimineen on suojattava. Älä siirrä sitä kokonaisena pilvisynkronointiin. Git-ohitus ei ole pääsynhallintaa.
 
-Käytä vain organisaation hyväksymää palvelinta ja synteettistä aineistoa. Käynnistä sovellus omalla eristetyllä Unix-tilillä palvelimella README-ohjeen mukaan. Pidä Ollama samalla koneella paikallisessa osoitteessa. Varmista palvelimen tunniste ylläpidolta. Muodosta omalta koneelta SSH-tunneli, kun paikallinen portti 8765 on vapaa.
+1. Pysäytä kaikki kirjoittajat. Ota salatusta tietokannasta suojattu kopio ja säilytä avaimen varmuuskopio erillisessä hyväksytyssä avainvarastossa. Avaimen menettäminen voi tehdä aineistosta pysyvästi lukukelvottoman.
+2. Testaa palautus erillisessä hakemistossa kopioilla. Anna SUPPORT_DB ja SUPPORT_KEY_FILE ympäristömuuttujina absoluuttisiin polkuihin. Aseta lukuoikeus vain palvelutilille. Testaa `.venv/bin/python manage.py list`, koetunnuksen kirjautuminen ja synteettinen pyyntö.
+3. Suojaa vanhat salaamattomat kopiot ja levyn tilannevedokset. Tiedoston korvaus ei takaa aiempien levysisältöjen turvallista hävitystä. Käytä levysalausta.
 
-```sh
-ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8765:127.0.0.1:8765 kayttaja@palvelin
-```
+Isäntäkoneen pääkäyttäjä tai sekä avaimen että tietokannan saanut henkilö voi lukea tietoja. Sovelluksen muistissa tiedot ovat käytön aikana selväkielisinä. Palvelutili on luotettu ylläpitoraja. Salasanan vaihtaminen ei vaihda tietokannan avainta.
 
-Avaa selaimessa http://127.0.0.1:8765/ ja käytä palvelimella luotua avainta suojatun yhteyden kautta. Sulje tunneli käytön jälkeen. Älä julkaise portteja 8765 tai 11434 verkkoon. Tunneli ei lisää käyttäjäkohtaista valtuutusta. Tätä etäkokoonpanoa ei ole testattu työpaikan ympäristössä.
-
-## Ennen oikeaa käyttöä
-
-Tarvitaan organisaation tietosuojan arviointi, käyttäjäkohtainen tunnistautuminen ja valtuutus, valvonta, suojattu tuotantopalvelin, auditointiloki, salattu tallennus, säilytysajat ja palautusharjoitus. Älä jaa nykyistä avainta tiimille. Älä lisää tukipyyntöjä, avaimia tai lokitietoja GitHubin virheilmoituksiin.
-
-## Versio 0.3.0 · tietovirrat ja rajat
+## Tietovirrat ja rajat
 
 - **Selain ja paikallinen palvelin.** Lomakkeen ja viestin alkuperäinen teksti kulkee paikalliselle palvelimelle peittoa varten. Säännöt tunnistavat esimerkiksi sähköpostiosoitteita, IPv4-osoitteita, puhelinnumeroita, eräitä nimiä, henkilötunnuksia ja tunnistesanojen jälkeisiä arvoja. Tunnistus voi peittää liikaa tai jättää tietoja näkyviin. Kyseessä ei ole taattu anonymisointi. Vanhoja tietokantarivejä ei muokata automaattisesti.
 - **Ollama.** Paikallinen mallipalvelu saa tarvittaessa peitetyn kysymyksen sekä perusohjeita ja hyväksyttyjä lisäohjeita. Keskustelun koko historiaa, tukipyyntörekisteriä ja valmistajan sivun raakatekstiä ei lähetetä mallille. Malli ei voi kutsua työkaluja eikä päättää tallennuksesta.
-- **Ulkoinen lähde.** Oletus on pois päältä. Kun SUPPORT_WEB=1, kirjautunut käyttäjä voi käynnistää HTTPS-haun. Vain kaksi kiinteää support.apple.com-polkua hyväksytään. Palvelin valitsee osoitteen ennalta määritetystä luettelosta, tarkistaa IP-osoitteen julkisuuden ja TLS-varmenteen sekä hylkää uudelleenohjaukset. Pyyntöön ei kopioida selaimen käyttöavainta, evästeitä tai käyttäjän tekstiä. Palveluntarjoaja näkee muun muassa lähdeosoitteen, ajankohdan ja valitun artikkelin. Myös DNS-kysely voi näkyä verkon ylläpidolle.
+- **Ulkoinen lähde.** Oletus on pois päältä. Kun SUPPORT_WEB=1, vain ylläpitäjä voi käynnistää HTTPS-haun. Vain kaksi kiinteää support.apple.com-polkua hyväksytään. Palvelin valitsee osoitteen ennalta määritetystä luettelosta, tarkistaa IP-osoitteen julkisuuden ja TLS-varmenteen sekä hylkää uudelleenohjaukset. Pyyntöön ei kopioida istuntotietoja, evästeitä tai käyttäjän tekstiä. Palveluntarjoaja näkee muun muassa lähdeosoitteen, ajankohdan ja valitun artikkelin. Myös DNS-kysely voi näkyä verkon ylläpidolle.
 - **Sisällön rajaus.** Yksi verkkohaku kerrallaan, seitsemän sekunnin yhteyskohtainen socket-aikakatkaisu, enintään 1 000 000 tavua HTML:ää ja 3 500 merkin tekstiesikatselu. Aikakatkaisu ei ole koko haun ehdoton aikaraja. Palvelin säilyttää viimeisen esikatselun SHA-256-tiivisteen ja ajankohdan muistissa. Hyväksyntä vaatii tuoreen esikatselun tai ratkaistun pyynnön voimassa olevan version. Tarkista itse lähteen paikkansapitävyys ja tiivistelmä. [OWASP käsittelee epäluotettavan sisällön riskejä](https://genai.owasp.org/llmrisk/llm01-prompt-injection/).
 - **Poistaminen.** Ohjekortin poistaminen vaikuttaa uusiin hakuihin. Aiemmat vastaukset, jo käynnissä oleva haku ja varmuuskopiot voivat sisältää ohjetta. Vektorimuisti siivotaan seuraavassa semanttisessa haussa tai prosessin päättyessä. Tietokannan rivin poistaminen ei takaa fyysistä ylikirjoitusta.
 

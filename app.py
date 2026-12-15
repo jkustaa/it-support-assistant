@@ -1,14 +1,19 @@
 """Loopback-only Finnish support assistant."""
 
 import json
-import secrets
+import os
+import re
+from http.cookies import SimpleCookie, CookieError
+import identity
+import vault
+from waitress import serve
 from pathlib import Path
 import math
-import sqlite3
+import sqlcipher3 as sqlite3
 from contextlib import closing
 from http.client import HTTPConnection, HTTPException
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Lock, BoundedSemaphore
+
+from threading import Lock
 
 import agents
 import privacy
@@ -158,7 +163,7 @@ def chat(db, history):
         LOCK.release()
 
 
-def process(db, path, data):
+def process(db, path, data, owner=None, scope=None):
     if path == "/assist":
         return agents.document(data)
     if path == "/stats":
@@ -184,99 +189,144 @@ def process(db, path, data):
                 for key, title, solution in result["sources"]
             ]
             return result
-    return workflow.process(db, path, data)
+    return workflow.process(db, path, data, owner, scope)
 
 
-class Handler(BaseHTTPRequestHandler):
-    timeout = 15
+ASSETS = {
+    "/": ("index.html", "text/html"),
+    "/ui.js": ("ui.js", "text/javascript"),
+    "/style.css": ("style.css", "text/css"),
+}
+HEADERS = [
+    ("Cache-Control", "no-store"),
+    ("X-Frame-Options", "DENY"),
+    (
+        "Content-Security-Policy",
+        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    ),
+    ("X-Content-Type-Options", "nosniff"),
+    ("Referrer-Policy", "no-referrer"),
+]
 
-    def log_message(self, *args):
-        pass
 
-    def reply(self, status, body, mime="application/json"):
-        self.send_response(status)
-        self.send_header("Content-Type", mime + "; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Frame-Options", "DENY")
-        self.send_header(
-            "Content-Security-Policy",
-            "default-src 'none'; script-src 'self'; "
-            "style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+class Application:
+    def __init__(self, origin=None):
+        self.origin = origin or "http://" + HOST
+        if self.origin != "http://" + HOST and not re.fullmatch(
+            r"https://[a-z0-9.-]+(?::[0-9]{1,5})?", self.origin
+        ):
+            raise ValueError("Use HTTPS for remote access")
+        self.secure = self.origin.startswith("https:")
+        self.cookie = "__Host-support" if self.secure else "support_local"
+        self.sessions = identity.Sessions()
+
+    def session_cookie(self, token):
+        value = f"{self.cookie}={token}; HttpOnly; Path=/; SameSite=Strict"
+        if self.secure:
+            value += "; Secure"
+        if not token:
+            value += "; Max-Age=0"
+        return ("Set-Cookie", value)
+
+    def dispatch(self, env, path, data, db):
+        if path == "/login":
+            token, result = self.sessions.login(db, data)
+            identity.event(db, result["username"], "login")
+            return result, [self.session_cookie(token)]
+        cookies = SimpleCookie(env.get("HTTP_COOKIE", ""))
+        if self.cookie not in cookies:
+            raise identity.Unauthorized()
+        name, role, version = self.sessions.verify(
+            db, cookies[self.cookie].value, env.get("HTTP_X_CSRF", ""), path
         )
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Referrer-Policy", "no-referrer")
-        self.end_headers()
-        self.wfile.write(body)
+        if path in (
+            "/logout",
+            "/ticket",
+            "/tickets",
+            "/stats",
+            "/save",
+            "/update",
+            "/approve",
+            "/withdraw",
+            "/password",
+            "/preview",
+        ):
+            identity.event(db, name, "request " + path)
+        if path == "/logout":
+            return {}, [self.session_cookie("")]
+        if path == "/password":
+            identity.replace_password(db, name, version, data.get("password"))
+            return {}, [self.session_cookie("")]
+        if role == "requester" and path == "/save":
+            if (
+                data.get("state", "Uusi") != "Uusi"
+                or data.get("priority", "P3") != "P3"
+                or data.get("resolution")
+            ):
+                raise identity.Denied()
+        return process(db, path, data, name, name if role == "requester" else None), []
 
-    def do_GET(self):
-        assets = {
-            "/": ("index.html", "text/html"),
-            "/ui.js": ("ui.js", "text/javascript"),
-            "/style.css": ("style.css", "text/css"),
-        }
-        if self.path in assets and self.headers.get("Host") == HOST:
-            name, mime = assets[self.path]
-            self.reply(200, Path(__file__).with_name(name).read_bytes(), mime)
-        else:
-            self.reply(404, b"{}")
+    def __call__(self, env, start):
+        def reply(status, data=None, extra=(), mime="application/json"):
+            start(
+                status, HEADERS + [("Content-Type", mime + "; charset=utf-8"), *extra]
+            )
+            return [
+                data if isinstance(data, bytes) else json.dumps(data or {}).encode()
+            ]
 
-    def do_POST(self):
+        path = env["PATH_INFO"]
+        if env.get("HTTP_HOST") != self.origin.split("//")[1]:
+            return reply("403 Forbidden")
+        if env["REQUEST_METHOD"] == "GET" and path in ASSETS:
+            name, mime = ASSETS[path]
+            return reply(
+                "200 OK", Path(__file__).with_name(name).read_bytes(), mime=mime
+            )
         if (
-            self.headers.get("Host") != HOST
-            or self.headers.get("Origin") != "http://" + HOST
-            or self.headers.get_content_type() != "application/json"
+            env["REQUEST_METHOD"] != "POST"
+            or env.get("HTTP_ORIGIN") != self.origin
+            or env.get("CONTENT_TYPE", "").split(";")[0] != "application/json"
         ):
-            return self.reply(403, b"{}")
-        if not secrets.compare_digest(
-            self.headers.get("Authorization", "").encode(),
-            b"Bearer " + self.server.access_key,
-        ):
-            return self.reply(401, b"{}")
+            return reply("403 Forbidden")
         try:
-            size = int(self.headers["Content-Length"])
+            size = int(env.get("CONTENT_LENGTH") or "0")
             if not 0 < size <= 80000:
                 raise ValueError()
-            data = json.loads(self.rfile.read(size))
+            data = json.loads(env["wsgi.input"].read(size))
             if not isinstance(data, dict):
                 raise ValueError()
-            if self.path == "/unlock":
-                return self.reply(200, b"{}")
-            with closing(sqlite3.connect(support.DATABASE)) as db:
-                result = process(db, self.path, data)
-        except (ValueError, TypeError):
-            return self.reply(400, b"{}")
+            with closing(vault.connect()) as db:
+                result, extra = self.dispatch(env, path, data, db)
+            return reply("200 OK", result, extra)
+        except identity.Limited:
+            return reply("429 Too Many Requests")
+        except identity.Unauthorized:
+            return reply("401 Unauthorized")
+        except identity.Denied:
+            return reply("403 Forbidden")
         except Conflict:
-            return self.reply(409, b"{}")
+            return reply("409 Conflict")
+        except (CookieError, ValueError, TypeError, RecursionError):
+            return reply("400 Bad Request")
         except sqlite3.Error:
-            return self.reply(500, b"{}")
-        self.reply(200, json.dumps(result).encode())
-
-
-class Server(ThreadingHTTPServer):
-    slots = BoundedSemaphore(12)
-
-    def process_request(self, request, address):
-        self.slots.acquire()
-        super().process_request(request, address)
-
-    def process_request_thread(self, request, address):
-        try:
-            super().process_request_thread(request, address)
-        finally:
-            self.slots.release()
+            return reply("503 Service Unavailable")
 
 
 if __name__ == "__main__":
-    with Server(("127.0.0.1", 8765), Handler) as server:
-        with closing(support.connect()) as connection:
-            support.initialize(connection)
-        server.access_key = secrets.token_hex(32).encode()
-        keyfile = Path(__file__).with_name("access.key")
-        keyfile.unlink(missing_ok=True)
-        with keyfile.open("xb") as file:
-            file.write(server.access_key)
-        print("http://" + HOST + "/   Key file: " + str(keyfile), flush=True)
-        try:
-            server.serve_forever()
-        finally:
-            keyfile.unlink(missing_ok=True)
+    os.umask(0o077)
+    with closing(vault.connect()) as connection:
+        support.initialize(connection)
+    application = Application(os.getenv("SUPPORT_ORIGIN"))
+    print(application.origin, flush=True)
+    serve(
+        application,
+        host="127.0.0.1",
+        port=8765,
+        threads=6,
+        connection_limit=48,
+        max_request_body_size=80000,
+        max_request_header_size=16384,
+        expose_tracebacks=False,
+        channel_timeout=30,
+    )

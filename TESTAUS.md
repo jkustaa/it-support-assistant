@@ -2,7 +2,23 @@
 
 Intel MacBook Air, 8 Gt RAM, macOS ja Python 3.12. Vain kuvitteellista aineistoa.
 
-## Toistettavat tarkistukset
+## Versio 0.4.0
+
+Aja lukitussa ympäristössä `.venv/bin/python -m unittest -v`. Kaikki 41 testiä läpäisivät. Yhdeksän tietoturvatestiä ajettiin myös erikseen. Testipalvelimen sulkemisessa havaittu resurssivaroitus korjattiin ennen viimeisiä ajoja. Ruff ja JavaScriptin syntaksitarkistus läpäistiin.
+
+| Tarkistus | Havainto |
+| --- | --- |
+| Salaus | SQLCipher 4.20.0 avasi muunnoksen. Tavallinen SQLite ja väärä avain eivät avanneet testikantaa. Puuttuva kanta tai liian avoimet avaimen oikeudet keskeyttivät avauksen. |
+| Omistajuus | Toisen käyttäjän rivejä ja laskureita ei palautettu. Lähetetty omistaja tai rooli ei muuttanut oikeuksia. |
+| Rajapinta | Väärä Host, Origin, sisältötyyppi, puuttuva istunto ja virheellinen CSRF torjuttiin. Tunnisteen tyyppi tarkistettiin. Heittomerkin ja puolipisteen sisältävä esimerkkiteksti säilyi normaalina tekstinä haussa ja tallennuksessa. |
+| Istunnot | Uloskirjautuminen, vanheneminen, tilin sulkeminen, ensisalasanan vaihto ja kirjautumisraja testattiin. |
+| Tapahtumat | Tarkistettiin, että hakuteksti ei päätynyt tapahtumariville. |
+| Selain | Erillisessä salatussa testikannassa vaihdettiin ensisalasana, kirjauduttiin uudelleen ja tarkistettiin kaikkien kolmen roolin näkymät. |
+| Päivitys | Paikallisessa muunnoksessa säilyi 18 ohjetta. SQLCipherin eheystarkistukset läpäistiin. Varsinaisessa kannassa ei ollut pyyntöjä. Testikannassa tarkistettiin aiemman pyynnön säilyminen. |
+
+HTTP-testit käyttävät paikallista Waitress-palvelinta ja väliaikaisia SQLCipher-kantoja. HTTPS-tilasta tarkistettiin evästeasetukset ja suojaamattoman etäosoitteen hylkäys. TLS-välityspalvelinta, Linux-palveluyksikköä, AWS-ympäristöä, monen käyttäjän kuormaa tai riippumatonta tietoturva-auditointia ei testattu.
+
+## Aiemmat mittaukset versioon 0.3.0 asti
 
 `python3.12 -m unittest -v` läpäisi 33 testiä. Mukana ovat komentorivin tallennus ja peruminen, 18 ohjeen avainsanat, jatkokysymys, mallikutsujen virheet, epäselvä osuma, syötteiden rajat, vanhan tietokannan päivitys, sivutus sekä kahden muokkauksen ristiriita. HTTP-testi avaa hetkeksi paikallisen portin ja tarkistaa myös puuttuvan ja väärän avaimen, vieraan alkuperän, väärän Host-otsakkeen ja sisältötyypin. JavaScriptin syntaksi tarkistettiin komennolla `node --check ui.js`.
 

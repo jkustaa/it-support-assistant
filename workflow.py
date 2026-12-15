@@ -21,6 +21,7 @@ def number(value):
 def migrate(db):
     columns = {row[1] for row in db.execute("PRAGMA table_info(tickets)")}
     for name, declaration in (
+        ("owner", "TEXT"),
         ("revision", "INTEGER NOT NULL DEFAULT 1"),
         ("priority", "TEXT NOT NULL DEFAULT 'P3'"),
         ("state", "TEXT NOT NULL DEFAULT 'Uusi'"),
@@ -46,7 +47,7 @@ def sla(created, priority, resolved, now):
     return f"{label} · {deadline:%d.%m.%Y %H:%M} UTC"
 
 
-def listing(db, data):
+def listing(db, data, scope=None):
     before = number(data.get("before", 2**63 - 1))
     state = data.get("state", "")
     priority = data.get("priority", "")
@@ -63,11 +64,13 @@ def listing(db, data):
         """
         SELECT id,created_at,substr(issue,1,100),priority,state,resolved_at,
                substr(resolution,1,160)
-        FROM tickets WHERE id < ? AND (?='' OR state=?) AND (?='' OR priority=?)
+        FROM tickets WHERE id < ? AND (? IS NULL OR owner=?) AND (?='' OR state=?) AND (?='' OR priority=?)
         AND (?='' OR instr(fold(issue),?) OR instr(fold(resolution),?))
         ORDER BY id DESC LIMIT 21""",
         (
             before,
+            scope,
+            scope,
             state,
             state,
             priority,
@@ -81,7 +84,8 @@ def listing(db, data):
     items = [(*row, sla(row[1], row[3], row[5], now)) for row in rows[:20]]
     totals = dict(active=0, overdue=0, resolved=0, ontime=0)
     for created, level, closed in db.execute(
-        "SELECT created_at,priority,resolved_at FROM tickets"
+        "SELECT created_at,priority,resolved_at FROM tickets WHERE ? IS NULL OR owner=?",
+        (scope, scope),
     ):
         _, late = timing(created, level, closed, now)
         if closed:
@@ -93,13 +97,13 @@ def listing(db, data):
     return dict(items=items, more=len(rows) > 20, totals=totals)
 
 
-def process(db, path, data):
+def process(db, path, data, owner=None, scope=None):
     if path == "/tickets":
-        return listing(db, data)
+        return listing(db, data, scope)
     if path == "/ticket":
         row = db.execute(
-            "SELECT issue,impact,attempted,priority,state,resolution,revision FROM tickets WHERE id=?",
-            (number(data.get("id")),),
+            "SELECT issue,impact,attempted,priority,state,resolution,revision FROM tickets WHERE id=? AND (? IS NULL OR owner=?)",
+            (number(data.get("id")), scope, scope),
         ).fetchone()
         if not row:
             raise Conflict()
@@ -133,9 +137,9 @@ def process(db, path, data):
             return dict(
                 id=db.execute(
                     """
-                INSERT INTO tickets(issue,impact,attempted,priority,state,resolution,resolved_at)
-                VALUES(?,?,?,?,?,?,CASE WHEN ?='Ratkaistu' THEN CURRENT_TIMESTAMP END)""",
-                    values,
+                INSERT INTO tickets(owner,issue,impact,attempted,priority,state,resolution,resolved_at)
+                VALUES(?,?,?,?,?,?,?,CASE WHEN ?='Ratkaistu' THEN CURRENT_TIMESTAMP END)""",
+                    (owner, *values),
                 ).lastrowid
             )
         key = number(data.get("id"))

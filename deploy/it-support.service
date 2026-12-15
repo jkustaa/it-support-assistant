@@ -1,0 +1,36 @@
+[Unit]
+Description=IT Support Assistant
+After=network.target
+
+[Service]
+Type=simple
+User=itsupport
+Group=itsupport
+WorkingDirectory=/opt/it-support
+Environment=SUPPORT_DB=/var/lib/it-support/support.db
+Environment=SUPPORT_KEY_FILE=/etc/it-support/database.key
+Environment=SUPPORT_WEB=0
+EnvironmentFile=-/etc/it-support/origin.conf
+ExecStart=/opt/it-support/.venv/bin/python -B /opt/it-support/app.py
+Restart=on-failure
+RestartSec=10
+UMask=0077
+StateDirectory=it-support
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+LimitCORE=0
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

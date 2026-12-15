@@ -1,0 +1,227 @@
+"""Authenticated integration tests against disposable encrypted databases."""
+
+import json
+import secrets
+import sqlite3
+import tempfile
+import threading
+import unittest
+from contextlib import closing
+from http.client import HTTPConnection
+from pathlib import Path
+from unittest.mock import patch
+
+from waitress import create_server
+import app
+import identity
+import support
+import vault
+
+
+class VaultTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        for key, file in [("DATABASE", "test.db"), ("KEY", "key")]:
+            self.enterContext(patch.object(vault, key, self.root / file))
+
+    def test_conversion(self):
+        with closing(sqlite3.connect(vault.DATABASE)) as db:
+            support.initialize(db)
+            db.execute("DROP TABLE accounts")
+            db.execute("DROP TABLE events")
+            app.process(
+                db,
+                "/save",
+                dict(
+                    issue="Legacy case", impact="Test", attempted="None", confirmed=True
+                ),
+            )
+        vault.migrate()
+        content = vault.DATABASE.read_bytes()
+        self.assertNotIn(b"Legacy case", content)
+        self.assertFalse(content.startswith(b"SQLite format 3"))
+        with closing(vault.connect()) as db:
+            self.assertEqual(
+                app.process(db, "/ticket", {"id": 1})["fields"][0], "Legacy case"
+            )
+            self.assertFalse(app.process(db, "/tickets", {}, scope="alice")["items"])
+        with (
+            closing(sqlite3.connect(vault.DATABASE)) as db,
+            self.assertRaises(sqlite3.DatabaseError),
+        ):
+            db.execute("SELECT count(*) FROM tickets")
+        with patch.object(vault, "KEY", self.root / "wrong"):
+            vault.create_key()
+            with self.assertRaises(vault.sql.DatabaseError):
+                vault.connect()
+        with self.assertRaises(ValueError):
+            vault.migrate()
+        self.assertEqual(content, vault.DATABASE.read_bytes())
+
+    def test_permissions(self):
+        vault.create_key()
+        vault.KEY.chmod(0o644)
+        with self.assertRaises(PermissionError):
+            vault.connect(create=True)
+
+    def test_no_default(self):
+        with self.assertRaises(FileNotFoundError):
+            vault.connect()
+        self.assertFalse(vault.DATABASE.exists())
+
+
+class HttpTests(unittest.TestCase):
+    setUp = VaultTests.setUp
+
+    def start(self):
+        vault.create_key()
+        self.password = secrets.token_urlsafe(24)
+        with closing(vault.connect(create=True)) as db:
+            support.initialize(db)
+            for name, role in (
+                ("alice", "requester"),
+                ("bob", "requester"),
+                ("support", "support"),
+                ("admin", "admin"),
+            ):
+                identity.create(db, name, role, self.password, reset=name == "admin")
+        self.app = app.Application()
+        self.server = create_server(self.app, host="127.0.0.1", port=0, threads=2)
+        stop = threading.Event()
+
+        def run():
+            while not stop.is_set():
+                self.server.asyncore.loop(timeout=0.05, map=self.server._map, count=1)
+
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        self.addCleanup(self.server.asyncore.close_all, self.server._map)
+        self.addCleanup(self.server.task_dispatcher.shutdown)
+        self.addCleanup(thread.join, 2)
+        self.addCleanup(stop.set)
+        self.headers = {
+            "Host": app.HOST,
+            "Origin": "http://" + app.HOST,
+            "Content-Type": "application/json",
+        }
+
+    def request(self, path, data=None, status=200, **headers):
+        with closing(
+            HTTPConnection("127.0.0.1", self.server.effective_port, timeout=5)
+        ) as client:
+            client.request("POST", path, json.dumps(data or {}), self.headers | headers)
+            response = client.getresponse()
+            self.assertEqual(response.status, status, path)
+            self.assertEqual(response.getheader("Cache-Control"), "no-store")
+            result = json.load(response)
+            if path == "/login" and status == 200:
+                cookie = response.getheader("Set-Cookie")
+                self.assertIn("HttpOnly", cookie)
+                self.assertIn("SameSite=Strict", cookie)
+                self.headers.update(
+                    {"Cookie": cookie.split(";")[0], "X-CSRF": result["csrf"]}
+                )
+            return result
+
+    def login(self, name):
+        return self.request("/login", dict(username=name, password=self.password))
+
+    def test_boundary(self):
+        self.start()
+        for override in [
+            {"Host": "other"},
+            {"Origin": "null"},
+            {"Content-Type": "text/plain"},
+        ]:
+            self.request("/tickets", status=403, **override)
+        self.request("/tickets", status=401)
+        self.login("alice")
+        self.request("/tickets", status=403, **{"X-CSRF": ""})
+        self.request("/logout")
+        self.request("/tickets", status=401)
+        self.assertIn(
+            "Secure",
+            app.Application("https://support.example.test").session_cookie("x")[1],
+        )
+        with self.assertRaises(ValueError):
+            app.Application("http://support.example.test")
+
+    def test_ownership(self):
+        self.start()
+        self.login("alice")
+        form = dict(
+            issue="O'Brien; test",
+            impact="Demo",
+            attempted="Ei",
+            confirmed=True,
+            owner="bob",
+            role="admin",
+        )
+        self.request("/save", form)
+        self.request("/save", dict(form, priority="P1"), 403)
+        self.assertEqual(
+            self.request("/ticket", dict(id=1))["fields"][0], form["issue"]
+        )
+        self.assertEqual(
+            len(self.request("/tickets", dict(query="O'Brien;"))["items"]), 1
+        )
+        self.request("/ticket", dict(id="1"), 400)
+        self.login("bob")
+        self.assertFalse(self.request("/tickets", dict(owner="alice"))["items"])
+        self.assertEqual(self.request("/tickets")["totals"]["active"], 0)
+        self.request("/ticket", dict(id=1), 409)
+        for path in (
+            "/stats",
+            "/library",
+            "/candidate",
+            "/preview",
+            "/approve",
+            "/withdraw",
+            "/update",
+        ):
+            self.request(path, form, 403)
+        self.login("support")
+        self.request("/update", dict(form, id=1, revision=1, priority="P1"))
+        self.assertEqual(self.request("/stats")["levels"]["P1"], 1)
+        self.request("/approve", form, 403)
+        self.request("/library", status=403)
+
+    def test_reset(self):
+        self.start()
+        self.assertTrue(self.login("admin")["reset"])
+        self.request("/stats", status=403)
+        self.request("/password", dict(password=self.password), 400)
+        self.password = secrets.token_urlsafe(28)
+        self.request("/password", dict(password=self.password))
+        self.request("/stats", status=401)
+        self.login("admin")
+        self.request("/library")
+        with closing(vault.connect()) as db, db:
+            db.execute("UPDATE accounts SET enabled=0 WHERE username='admin'")
+        self.request("/library", status=401)
+
+    def test_audit_minimization(self):
+        self.start()
+        self.login("alice")
+        self.request("/tickets", dict(query="Secret example"))
+        with closing(vault.connect()) as db:
+            events = db.execute(
+                "SELECT username,action FROM events ORDER BY id"
+            ).fetchall()
+        self.assertEqual(events, [("alice", "login"), ("alice", "request /tickets")])
+
+    def test_expiry(self):
+        self.start()
+        self.login("alice")
+        with self.app.sessions.lock:
+            for k, (name, v, last, start, csrf) in self.app.sessions.sessions.items():
+                self.app.sessions.sessions[k] = (name, v, last - 901, start, csrf)
+        self.request("/tickets", status=401)
+
+    def test_attempt_limit(self):
+        self.start()
+        for _ in range(5):
+            self.request("/login", dict(username="absent", password="invalid"), 401)
+        self.request("/login", dict(username="absent", password="invalid"), 429)

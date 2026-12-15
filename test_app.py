@@ -1,9 +1,4 @@
-import json
 import sqlite3
-import threading
-import tempfile
-from pathlib import Path
-from http.client import HTTPConnection
 import unittest
 from unittest.mock import patch
 
@@ -142,44 +137,3 @@ class WebTests(unittest.TestCase):
         last = app.process(self.db, "/tickets", dict(before=first["items"][-1][0]))
         self.assertEqual([row[0] for row in last["items"]], [1])
         self.assertFalse(last["more"])
-
-
-class HttpTests(unittest.TestCase):
-    def test_boundary(self):
-        with (
-            tempfile.TemporaryDirectory() as folder,
-            patch.object(support, "DATABASE", Path(folder) / "test.db"),
-            app.Server(("127.0.0.1", 0), app.Handler) as server,
-        ):
-            server.access_key = b"test"
-            db = sqlite3.connect(support.DATABASE)
-            support.initialize(db)
-            db.close()
-            thread = threading.Thread(target=server.serve_forever, daemon=True)
-            thread.start()
-            try:
-                headers = {
-                    "Host": app.HOST,
-                    "Origin": "http://" + app.HOST,
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer test",
-                }
-                for override, status in [
-                    ({"Host": "other"}, 403),
-                    ({"Origin": "null"}, 403),
-                    ({"Content-Type": "text/plain"}, 403),
-                    ({"Authorization": "Bearer wrong"}, 401),
-                    ({"Authorization": ""}, 401),
-                    ({}, 200),
-                ]:
-                    client = HTTPConnection(*server.server_address, timeout=3)
-                    client.request("POST", "/tickets", "{}", headers | override)
-                    response = client.getresponse()
-                    self.assertEqual(response.status, status)
-                    self.assertEqual(response.getheader("Cache-Control"), "no-store")
-                    if status == 200:
-                        self.assertEqual(json.load(response)["items"], [])
-                    client.close()
-            finally:
-                server.shutdown()
-                thread.join()

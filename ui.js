@@ -80,7 +80,10 @@ function syncSolution() {
   byId("solutionBox").hidden = !resolved;
   resolution.required = resolved;
   byId("reuse").hidden =
-    !editing || editing.fields[4] !== "Ratkaistu" || !resolved;
+    role !== "admin" ||
+    !editing ||
+    editing.fields[4] !== "Ratkaistu" ||
+    !resolved;
 }
 state.onchange = syncSolution;
 byId("direct").onclick = () => {
@@ -93,7 +96,8 @@ let applied = {},
 
 const main = document.querySelector("main"),
   nav = document.querySelector("nav");
-let key = "",
+let role = "",
+  key = "",
   editing = null,
   draft = empty,
   saved = false,
@@ -103,35 +107,104 @@ let pending = false,
   idle;
 function touch() {
   clearTimeout(idle);
-  if (key) idle = setTimeout(() => location.reload(), 15 * 60 * 1000);
+  if (key) idle = setTimeout(logout, 15 * 60 * 1000);
 }
 document.addEventListener("keydown", touch);
 document.addEventListener("pointerdown", touch);
+function passwordScreen() {
+  nav.hidden = main.hidden = login.hidden = true;
+  gate.hidden = byId("change").hidden = false;
+  notice.textContent = "Aseta uusi salasana ja kirjaudu uudelleen.";
+  byId("newPassword").focus();
+}
+byId("passwordButton").onclick = () => {
+  if (
+    confirm(
+      "Salasanan vaihto sulkee työtilan ja hävittää luonnokset. Jatketaanko?",
+    )
+  )
+    passwordScreen();
+};
+byId("change").onsubmit = async (e) => {
+  e.preventDefault();
+  const password = byId("newPassword").value;
+  if (password !== byId("repeat").value) {
+    notice.textContent = "Salasanat eivät täsmää.";
+    return;
+  }
+  try {
+    await post("/password", { password });
+    location.reload();
+  } catch {
+    notice.textContent = "Vaihto epäonnistui. Valitse uusi salasana.";
+  }
+};
 login.onsubmit = async (e) => {
   e.preventDefault();
-  key = secret.value.trim();
+  const password = secret.value;
   secret.value = "";
+  const button = login.querySelector("button");
+  button.disabled = true;
   try {
-    await post("/unlock", {});
+    const data = await post("/login", {
+      username: byId("username").value.trim(),
+      password,
+    });
+    key = data.csrf;
+    role = data.role;
+    touch();
+    if (data.reset) {
+      passwordScreen();
+      return;
+    }
+    const roles = {
+      requester: "Käyttäjä",
+      support: "IT-tuki",
+      admin: "Ylläpitäjä",
+    };
+    byId("account").textContent = data.username + " · " + roles[role];
+    byId("openLibrary").hidden = role !== "admin";
+    byId("openStats").hidden = role === "requester";
+    if (role === "requester") {
+      browse.textContent = "Omat pyynnöt";
+      byId("assist").textContent = "Tarkista luonnos";
+    }
     gate.hidden = true;
     main.hidden = nav.hidden = false;
     show(false);
-    touch();
-  } catch {
+  } catch (err) {
     key = "";
-    notice.textContent = "Tarkista avain ja palvelimen tila.";
+    notice.textContent =
+      err.message === "429"
+        ? "Liian monta yritystä. Odota minuutti."
+        : "Kirjautuminen epäonnistui.";
+  } finally {
+    button.disabled = false;
   }
 };
-lock.onclick = () => location.reload();
+async function logout() {
+  document.body.hidden = true;
+  try {
+    await post("/logout", {});
+  } finally {
+    location.reload();
+  }
+}
+lock.onclick = logout;
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) location.reload();
+});
 async function post(path, data) {
   const response = await fetch(path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: "Bearer " + key,
+      "X-CSRF": key,
     },
     body: JSON.stringify(data),
   });
+  if ((response.status === 401 || response.status === 403) && key)
+    location.reload();
   if (!response.ok) throw Error(String(response.status));
   return response.json();
 }
@@ -211,11 +284,14 @@ chatForm.onsubmit = async (e) => {
 };
 const values = () => fields.map((f) => f.value);
 function fill(data, readonly = false) {
+  if (role === "requester" && editing) readonly = true;
   fields.forEach((f, i) => {
     f.value = data[i];
-    f.disabled = readonly;
+    f.disabled = readonly || (role === "requester" && i >= 3);
   });
   syncSolution();
+  save.hidden = byId("assist").hidden =
+    role === "requester" && Boolean(editing);
   save.disabled = readonly;
   byId("assist").disabled = readonly;
 }
@@ -239,9 +315,11 @@ function show(list) {
   result.textContent = list ? "" : saved || "";
   heading.textContent = list ? "Valitse tukipyyntö" : "Tukipyyntöluonnos";
   hint.textContent = list
-    ? "Avaa pyyntö luettelosta tarkastelua ja muokkaamista varten."
+    ? role === "requester"
+      ? "Näet vain omat pyyntösi."
+      : "Avaa pyyntö luettelosta tarkastelua ja muokkaamista varten."
     : draftHint;
-  save.textContent = list ? "Tallenna muutokset" : "Tallenna paikallisesti";
+  save.textContent = list ? "Tallenna muutokset" : "Tallenna tukipyyntö";
   fill(list ? empty : draft, Boolean(!list && saved));
 }
 home.onclick = () => {
@@ -400,7 +478,7 @@ ticket.onsubmit = async (e) => {
             "Tallennetaanko muutokset pyyntöön #" +
             editing.id +
             "?"
-        : "Tallennetaanko tiedot paikallisesti?",
+        : "Tallennetaanko tiedot tukirekisteriin?",
     )
   )
     return;
@@ -423,7 +501,10 @@ ticket.onsubmit = async (e) => {
       pending = false;
       await loadList();
     } else {
-      saved = "Tallennettu numerolla #" + data.id + ". Pyyntöä ei lähetetty.";
+      saved =
+        "Tallennettu numerolla #" +
+        data.id +
+        ". Tuki näkee pyynnön rekisterissä.";
       result.textContent = saved;
     }
   } catch (err) {
@@ -578,7 +659,7 @@ byId("assist").onclick = () => {
       if (!unchanged(before) || save.disabled) return;
       action("Käytä ehdotusta", () => {
         applyMasks(data);
-        byId("priority").value = data.priority;
+        if (role !== "requester") byId("priority").value = data.priority;
         panel.close();
       });
     },

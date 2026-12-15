@@ -2,16 +2,17 @@
 
 import os
 import re
-import sqlite3
+import identity
+import vault
 from contextlib import closing
-from pathlib import Path
+
 
 import library
 from privacy import protect
 from knowledge import EXTRA
 from workflow import migrate
 
-DATABASE = Path(__file__).with_name("support.db")
+
 ARTICLES = [
     (
         "KB-001",
@@ -37,13 +38,6 @@ ARTICLES = [
 ARTICLES.extend((f"KB-{n:03}", *entry) for n, entry in enumerate(EXTRA, 4))
 
 
-def connect():
-    os.umask(0o077)
-    db = sqlite3.connect(DATABASE)
-    DATABASE.chmod(0o600)
-    return db
-
-
 def initialize(db):
     db.executescript("""
         CREATE TABLE IF NOT EXISTS articles (
@@ -55,6 +49,7 @@ def initialize(db):
         );
     """)
     with db:
+        identity.initialize(db)
         migrate(db)
         library.initialize(db)
         db.executemany("INSERT OR IGNORE INTO articles VALUES (?, ?, ?, ?)", ARTICLES)
@@ -97,7 +92,7 @@ def ask(prompt):
         print("Kirjoita lyhyt vastaus.")
 
 
-def intake(db):
+def intake(db, owner=None):
     print("IT-tuki | Käytä vain kuvitteellisia tietoja. Älä kirjoita salasanoja.")
     issue = ask("Mikä ei toimi?")
     impact = ask("Ketä ongelma koskee ja mitä se estää?")
@@ -117,13 +112,24 @@ def intake(db):
         return
     with db:
         number = db.execute(
-            "INSERT INTO tickets (issue, impact, attempted) VALUES (?, ?, ?)",
-            (issue, impact, attempted),
+            "INSERT INTO tickets (issue, impact, attempted, owner) VALUES (?, ?, ?, ?)",
+            (issue, impact, attempted, owner),
         ).lastrowid
     print(f"Luonnos #{number} tallennettiin. Pyyntöä ei lähetetty.")
 
 
 if __name__ == "__main__":
-    with closing(connect()) as connection:
-        initialize(connection)
-        intake(connection)
+    import getpass
+
+    os.umask(0o077)
+    with closing(vault.connect()) as connection:
+        user = input("Käyttäjätunnus: ").strip()
+        try:
+            _, account = identity.Sessions().login(
+                connection, dict(username=user, password=getpass.getpass("Salasana: "))
+            )
+        except identity.Unauthorized:
+            raise SystemExit("Kirjautuminen epäonnistui.")
+        if account["reset"]:
+            raise SystemExit("Vaihda salasana selaimessa.")
+        intake(connection, user)
