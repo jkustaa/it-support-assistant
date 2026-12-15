@@ -298,3 +298,56 @@ select {
   font-size: 14px;
   font-weight: 600;
 }
+nav {
+  flex-wrap: wrap;
+}
+dialog {
+  width: min(94vw, 560px);
+  max-height: 88dvh;
+  overflow: auto;
+  border: none;
+  border-radius: 18px;
+  padding: 24px;
+  color: #192844;
+  box-shadow: 0 12px 50px #12254033;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #14243970;
+}
+dialog section {
+  margin-bottom: 20px;
+}
+dialog button {
+  margin: 5px 6px 6px 0;
+}
+dialog p {
+  margin-top: 12px;
+  max-width: 100%;
+}
+dialog .preview {
+  max-height: 190px;
+  overflow: auto;
+}
+dialog output {
+  display: block;
+  color: #9a4026;
+  margin-top: 12px;
+}
+.metric {
+  display: grid;
+  grid-template-columns: 95px 1fr 40px;
+  align-items: center;
+  margin: 10px 0;
+}
+.metric progress {
+  accent-color: #2859cc;
+  width: 100%;
+}
+.metric b {
+  text-align: right;
+}
+#assist,
+#reuse {
+  margin-bottom: 8px;
+}

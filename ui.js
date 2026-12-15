@@ -79,6 +79,8 @@ function syncSolution() {
   const resolved = state.value === "Ratkaistu";
   byId("solutionBox").hidden = !resolved;
   resolution.required = resolved;
+  byId("reuse").hidden =
+    !editing || editing.fields[4] !== "Ratkaistu" || !resolved;
 }
 state.onchange = syncSolution;
 byId("direct").onclick = () => {
@@ -154,10 +156,29 @@ msg.onkeydown = (e) => {
 };
 chatForm.onsubmit = async (e) => {
   e.preventDefault();
-  const text = msg.value.trim();
+  let text = msg.value.trim();
   if (!text || send.disabled) return;
+  send.disabled = true;
+  try {
+    const safe = await post("/mask", { text });
+    if (safe.text !== text) {
+      msg.value = safe.text;
+      busy.textContent =
+        "Tunnistetietoja peitettiin. Tarkista viesti ja lähetä uudelleen.";
+      send.disabled = false;
+      return;
+    }
+  } catch {
+    send.disabled = false;
+    busy.textContent = "Tarkistus epäonnistui.";
+    return;
+  }
   examples.remove();
-  if (!messages.length && !issue.value && !saved) issue.value = text;
+  if (!messages.length && !saved) {
+    if (browsing) {
+      if (!draft[0]) draft = [text, ...draft.slice(1)];
+    } else if (!issue.value) issue.value = text;
+  }
   messages.push(text);
   msg.value = "";
   bubble(text, "me");
@@ -196,6 +217,7 @@ function fill(data, readonly = false) {
   });
   syncSolution();
   save.disabled = readonly;
+  byId("assist").disabled = readonly;
 }
 function discard() {
   return (
@@ -353,6 +375,22 @@ ticket.onsubmit = async (e) => {
     result.textContent = "Täytä kaikki näkyvät kentät.";
     return;
   }
+  pending = true;
+  const before = values();
+  try {
+    const check = await post("/assist", ticketData());
+    if (!unchanged(before)) return;
+    if (applyMasks(check)) {
+      result.textContent =
+        "Tietoja peitettiin. Tarkista kentät ja vahvista uudelleen.";
+      return;
+    }
+  } catch {
+    result.textContent = "Tarkistus epäonnistui.";
+    return;
+  } finally {
+    pending = false;
+  }
   if (
     !confirm(
       editing
@@ -417,3 +455,231 @@ resetChat.onclick = () => {
   msg.value = "";
   show(false);
 };
+
+// Panels share the authenticated client. Never render imported markup.
+const panel = byId("panel"),
+  content = byId("content"),
+  statusLine = byId("panelStatus");
+const ticketData = () => Object.fromEntries(fields.map((f) => [f.id, f.value]));
+const unchanged = (before) => values().every((value, i) => value === before[i]);
+const privateFields = [issue, impact, attempted, resolution];
+function applyMasks(data) {
+  let changes = false;
+  privateFields.forEach((f, i) => {
+    if (f.value.trim() !== data.fields[i]) {
+      f.value = data.fields[i];
+      changes = true;
+    }
+  });
+  return changes;
+}
+function add(tag, text, parent = content) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+function action(label, fn) {
+  const b = add("button", label);
+  b.onclick = async () => {
+    b.disabled = true;
+    statusLine.textContent = "";
+    try {
+      await fn();
+    } catch (err) {
+      statusLine.textContent =
+        err.message === "409"
+          ? "Tiedot ovat muuttuneet. Avaa näkymä uudelleen."
+          : "Toiminto epäonnistui. Tarkista tiedot, lähde ja yhteys.";
+    } finally {
+      b.disabled = false;
+    }
+  };
+  return b;
+}
+let generation = 0;
+function openPanel(title) {
+  generation++;
+  byId("panelTitle").textContent = title;
+  content.replaceChildren();
+  statusLine.textContent = "";
+  if (!panel.open) panel.showModal();
+  return generation;
+}
+byId("closePanel").onclick = () => panel.close();
+panel.onclose = () => {
+  generation++;
+  content.replaceChildren();
+};
+async function view(title, path, payload, render) {
+  const request = openPanel(title);
+  statusLine.textContent = "Ladataan…";
+  try {
+    const data = await post(path, payload);
+    if (generation !== request || !panel.open) return;
+    statusLine.textContent = "";
+    render(data);
+  } catch {
+    if (generation === request)
+      statusLine.textContent =
+        "Tietoja ei voitu hakea. Tarkista syöte ja yhteys.";
+  }
+}
+byId("openStats").onclick = () =>
+  view("Palvelutasot", "/stats", {}, (data) => {
+    const total = Object.values(data.states).reduce((a, b) => a + b, 0);
+    add("strong", total === 1 ? "1 tukipyyntö" : total + " tukipyyntöä");
+    add(
+      "p",
+      "Avoimia myöhässä " +
+        data.late +
+        "\nAjallaan ratkaistu " +
+        (data.percent === null
+          ? "–"
+          : data.percent.toLocaleString("fi-FI") + " %") +
+        "\nKeskimääräinen ratkaisuaika " +
+        (data.hours === null ? "–" : data.hours.toLocaleString("fi-FI") + " h"),
+    );
+    for (const [name, counts] of [
+      ["Käsittelytilat", data.states],
+      ["Prioriteetit", data.levels],
+    ]) {
+      add("h3", name);
+      for (const [label, n] of Object.entries(counts)) {
+        const row = add("div", "");
+        row.className = "metric";
+        add("span", label, row);
+        const bar = add("progress", "", row);
+        bar.max = total || 1;
+        bar.value = n;
+        add("b", n, row);
+      }
+    }
+    add(
+      "small",
+      "Koko rekisteri. Aika ja prosentti lasketaan vain ratkaistuista pyynnöistä.",
+    );
+  });
+byId("assist").onclick = () => {
+  if (!issue.value.trim()) {
+    issue.focus();
+    return;
+  }
+  if (pending || save.disabled) return;
+  const before = values();
+  view(
+    "Tukipyynnön tarkistus",
+    "/assist",
+    { ...ticketData(), history: editing ? [] : messages.slice(-8) },
+    (data) => {
+      add("strong", data.category + " · " + data.priority);
+      add("small", data.reason + ". Tarkista ehdotus ennen käyttöä.");
+      add("p", data.summary);
+      if (!unchanged(before) || save.disabled) return;
+      action("Käytä ehdotusta", () => {
+        applyMasks(data);
+        byId("priority").value = data.priority;
+        panel.close();
+      });
+    },
+  );
+};
+function cardEditor(origin, initial = {}) {
+  add(
+    "p",
+    "Kirjoita yleinen ohje omin sanoin. Poista nimet, tunnisteet ja organisaation tiedot. Hyväksytty ohje tulee myös paikallisen mallin hakuun.",
+  );
+  const inputs = {};
+  for (const [key, label, max] of [
+    ["title", "Otsikko", 100],
+    ["keywords", "Hakusanat välilyönnein", 120],
+    ["solution", "Ratkaisu", 600],
+  ]) {
+    const field = add(
+      key === "solution" ? "textarea" : "input",
+      "",
+      add("label", label),
+    );
+    field.maxLength = max;
+    field.value = initial[key] || "";
+    inputs[key] = field;
+  }
+  action("Hyväksy paikalliseen hakuun", async () => {
+    const data = Object.fromEntries(
+      Object.entries(inputs).map(([k, f]) => [k, f.value.trim()]),
+    );
+    if (Object.values(data).some((v) => !v || v.includes("[peitetty]"))) {
+      statusLine.textContent = "Täytä kentät ja poista peitetyt kohdat.";
+      return;
+    }
+    if (
+      !confirm("Oletko tarkistanut ohjeen ja poistanut kaikki tunnistetiedot?")
+    )
+      return;
+    const request = generation;
+    const result = await post("/approve", {
+      ...origin,
+      ...data,
+      confirmed: true,
+    });
+    if (request === generation) {
+      openPanel("Ohje tallennettu");
+      add("p", result.id + " · " + data.title);
+    }
+  }).className = "primary";
+}
+byId("reuse").onclick = () => {
+  if (!editing || pending) return;
+  if (!unchanged(editing.fields)) {
+    result.textContent = "Tallenna muutokset ja avaa pyyntö uudelleen.";
+    return;
+  }
+  const id = editing.id;
+  view("Tarkista ratkaisu", "/candidate", { id }, (data) =>
+    cardEditor({ id, revision: data.revision }, data),
+  );
+};
+byId("openLibrary").onclick = () =>
+  view("Ohjepankki", "/library", {}, (data) => {
+    add("h3", "Valmistajan ohjeet");
+    if (!Object.keys(data.catalog).length)
+      add(
+        "p",
+        "Verkkohaku on pois käytöstä. Palvelimen käynnistysasetus on SUPPORT_WEB=1.",
+      );
+    else
+      add(
+        "small",
+        "Valinta hakee yhden sivun osoitteesta support.apple.com. Apple näkee yhteyden IP-osoitteen. Tukipyynnön tietoja ei lähetetä.",
+      );
+    for (const [code, label] of Object.entries(data.catalog)) {
+      action("Hae · " + label, () =>
+        view("Lähteen esikatselu", "/preview", { code }, (source) => {
+          add("small", source.url);
+          add("small", "Tarkista lähde. Esikatselu on voimassa 10 minuuttia.");
+          const preview = add("p", source.text);
+          preview.className = "preview";
+          cardEditor({ code, digest: source.digest });
+        }),
+      );
+    }
+    add("h3", "Hyväksytyt lisäohjeet");
+    if (!data.cards.length)
+      add("small", "Voit tehdä ohjeen myös avaamalla ratkaistun tukipyynnön.");
+    for (const [card, title, source, date, solution] of data.cards) {
+      add("h4", title);
+      add("small", card + " · " + source + " · " + date + " UTC");
+      add("p", solution);
+      action("Poista ohje", async () => {
+        if (
+          !confirm(
+            "Poistetaanko ohje " + card + " pysyvästi paikallisesta hausta?",
+          )
+        )
+          return;
+        const request = generation;
+        await post("/withdraw", { card, confirmed: true });
+        if (request === generation) byId("openLibrary").click();
+      });
+    }
+  });

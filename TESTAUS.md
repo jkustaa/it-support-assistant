@@ -4,7 +4,7 @@ Intel MacBook Air, 8 Gt RAM, macOS ja Python 3.12. Vain kuvitteellista aineistoa
 
 ## Toistettavat tarkistukset
 
-`python3.12 -m unittest -v` läpäisi 22 testiä. Mukana ovat komentorivin tallennus ja peruminen, 18 ohjeen avainsanat, jatkokysymys, mallikutsujen virheet, epäselvä osuma, syötteiden rajat, vanhan tietokannan päivitys, sivutus sekä kahden muokkauksen ristiriita. HTTP-testi avaa hetkeksi paikallisen portin ja tarkistaa myös puuttuvan ja väärän avaimen, vieraan alkuperän, väärän Host-otsakkeen ja sisältötyypin. JavaScriptin syntaksi tarkistettiin komennolla `node --check ui.js`.
+`python3.12 -m unittest -v` läpäisi 33 testiä. Mukana ovat komentorivin tallennus ja peruminen, 18 ohjeen avainsanat, jatkokysymys, mallikutsujen virheet, epäselvä osuma, syötteiden rajat, vanhan tietokannan päivitys, sivutus sekä kahden muokkauksen ristiriita. HTTP-testi avaa hetkeksi paikallisen portin ja tarkistaa myös puuttuvan ja väärän avaimen, vieraan alkuperän, väärän Host-otsakkeen ja sisältötyypin. JavaScriptin syntaksi tarkistettiin komennolla `node --check ui.js`.
 
 `python3.12 evaluate.py` mittaa palvelimen hakufunktion ilman selainta. Yksi paikallinen ajo todellisilla malleilla tuotti seuraavat tulokset.
 
@@ -30,3 +30,12 @@ Erillisessä väliaikaisessa tietokannassa avattiin työtila, haettiin tulostuso
 Uudet testit kattavat tavoiteajan tarkan rajan, odotustilan ja prioriteetin vaihdon, ratkaisuarkiston haun, uudelleenavauksen, puutteellisten tietojen hylkäyksen, ratkaisuajan säilymisen tekstiä korjattaessa, koko rekisterin yhteenvedon sekä saman kysymyksen toiston. Mallimittaukset yllä ovat versiosta 0.1.0.
 
 Selaimessa kokeiltiin keinotekoisella aineistolla tulostinohjetta ja vastausta ”Ei auttanut”. Ohje näkyi kerran ja keskustelu päättyi lomakkeeseen. P3-pyyntö muutettiin P2-pyynnöksi, kirjattiin ratkaisu ja tarkistettiin arkistosta merkintä ”Ajallaan”. Yhteenvetolaskenta testattiin automaattisesti.
+
+## Versio 0.3.0
+
+11 uutta testiä tarkistavat tunnistetietojen peiton, mallin syötteen, tallentamattoman yhteenvedon, keskustelusta poimittavat tiedot, tilastot, ohjeen hyväksymisen ja poistamisen, semanttisen haun aineistorajan, keskeneräisen pyynnön hylkäyksen, verkkotoiminnon oletusrajan, lähde-esikatselun ehdot ja paikallisen IP-osoitteen torjunnan. Verkkotestit käyttävät testivastauksia. Mallia jäljittelevä testi varmistaa, että hyväksytty kortti osallistuu vektorihakuun ja yksityinen ratkaisuteksti jää ulkopuolelle.
+
+- Uusi `evaluate.py`-ajo samoilla kuudella kysymyksellä osui kaikkiin odotuksiin. Ensimmäiset neljä aikaa pyöristyivät 0,000 sekuntiin, sähköpostihaku kesti 42,547 s ja puuttuva osuma 2,570 s. Uusien korttien vektorointi kasvattaa odotusta. Muistin huippukulutusta ei mitattu.
+- Molemmat Apple-lähteet avattiin erikseen oikealla HTTPS-yhteydellä. Selainkokeilussa tarkistettiin kameraohjeen esikatselu ilman hyväksyntää.
+- Erillisessä väliaikaisessa tietokannassa käyttöliittymä peitti testisähköpostin, ehdotti P1-luokkaa, näytti tilastot ja löysi käyttäjän hyväksymän ohjekortin hakusanalla. Testi ei kirjoittanut varsinaiseen tukipyyntörekisteriin.
+- Pythonin Ruff-tarkistus ja JavaScriptin syntaksitarkistus läpäistiin. Peiton kattavuutta ei ole todennettu oikeilla henkilötiedoilla. Käytä vain kuvitteellista aineistoa.

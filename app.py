@@ -10,6 +10,9 @@ from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock, BoundedSemaphore
 
+import agents
+import privacy
+import library
 import support
 import workflow
 from workflow import Conflict
@@ -34,7 +37,18 @@ def ollama(route, **body):
 
 
 def rank(rows, query):
+    for old in INDEX.keys() - set(rows):
+        del INDEX[old]
     missing = [row for row in rows if row not in INDEX]
+    while len(missing) > 18:
+        batch, missing = missing[:18], missing[18:]
+        vectors = ollama(
+            "embed",
+            model="qwen3-embedding:0.6b",
+            input=[" ".join(row[1:]) for row in batch],
+            keep_alive="15s",
+        )["embeddings"]
+        INDEX.update(zip(batch, vectors, strict=True))
     inputs = [" ".join(row[1:]) for row in missing] + [query]
     vectors = ollama("embed", model="qwen3-embedding:0.6b", input=inputs, keep_alive=0)[
         "embeddings"
@@ -47,6 +61,7 @@ def rank(rows, query):
 
 
 def chat(db, history):
+    history = [privacy.protect(text) for text in history]
     query = history[-1]
     matches = support.search(db, query)
     followup = not matches and query.lower().strip(" .!?") in {
@@ -68,12 +83,6 @@ def chat(db, history):
             handoff=True,
         )
     if matches:
-        return dict(
-            answer="Kiitos tarkistuksesta. Kirjaa kokeilemasi vaiheet "
-            "tukipyyntöön ja ota yhteys IT-tukeen.",
-            sources=matches,
-        )
-    if matches:
         matches.sort(key=lambda hit: hit[0] not in ("KB-012", "KB-013"))
         return dict(
             answer="Kokeile alla olevaa ohjetta. Kerro, jos se ei auta."
@@ -92,9 +101,7 @@ def chat(db, history):
             sources=[],
         )
     try:
-        rows = db.execute(
-            "SELECT id,title,keywords,solution FROM articles ORDER BY id"
-        ).fetchall()
+        rows = library.rows(db)
         ranked = rank(rows, query)
         if (
             not ranked
@@ -152,6 +159,17 @@ def chat(db, history):
 
 
 def process(db, path, data):
+    if path == "/assist":
+        return agents.document(data)
+    if path == "/stats":
+        return agents.statistics(db)
+    if path == "/mask":
+        text = privacy.protect(data.get("text"))
+        if len(text) > 600:
+            raise ValueError()
+        return dict(text=text)
+    if path in ("/library", "/candidate", "/preview", "/approve", "/withdraw"):
+        return library.process(db, path, data)
     if path == "/chat":
         history = data.get("history")
         if (
@@ -159,7 +177,13 @@ def process(db, path, data):
             and 1 <= len(history) <= 8
             and all(isinstance(s, str) and s.strip() and len(s) <= 600 for s in history)
         ):
-            return chat(db, history)
+            result = chat(db, history)
+            sources = dict(db.execute("SELECT id,source FROM cards"))
+            result["sources"] = [
+                (key, title, solution + ("\n" + sources[key] if key in sources else ""))
+                for key, title, solution in result["sources"]
+            ]
+            return result
     return workflow.process(db, path, data)
 
 

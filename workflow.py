@@ -1,5 +1,6 @@
 """Ticket lifecycle and calendar-hour resolution targets in UTC."""
 
+from privacy import protect
 from datetime import datetime, timedelta, timezone
 
 TARGETS = {"P1": 4, "P2": 12, "P3": 48, "P4": 120}
@@ -120,7 +121,13 @@ def process(db, path, data):
         raise ValueError()
     if (state == "Ratkaistu") != bool(solution.strip()):
         raise ValueError()
-    values = (*(s.strip() for s in fields), priority, state, solution.strip(), state)
+    values = (
+        *(protect(s.strip()) for s in fields),
+        priority,
+        state,
+        protect(solution.strip()),
+        state,
+    )
     with db:
         if path == "/save":
             return dict(

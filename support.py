@@ -6,6 +6,8 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+import library
+from privacy import protect
 from knowledge import EXTRA
 from workflow import migrate
 
@@ -54,6 +56,7 @@ def initialize(db):
     """)
     with db:
         migrate(db)
+        library.initialize(db)
         db.executemany("INSERT OR IGNORE INTO articles VALUES (?, ?, ?, ?)", ARTICLES)
 
 
@@ -77,7 +80,7 @@ def search(db, issue):
         words.add("wifi")
     if "eivät kuule minua" in issue.casefold():
         words.add("mikrofoni")
-    rows = db.execute("SELECT id, title, keywords, solution FROM articles ORDER BY id")
+    rows = library.rows(db)
     return [
         (key, title, solution)
         for key, title, keys, solution in rows
@@ -90,7 +93,7 @@ def ask(prompt):
     while True:
         answer = input(prompt + " ").strip()
         if answer:
-            return answer
+            return protect(answer)
         print("Kirjoita lyhyt vastaus.")
 
 

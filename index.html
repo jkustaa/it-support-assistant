@@ -44,7 +44,8 @@
   </aside>
   <nav hidden>
     <button id="home">Keskustelu</button><button id="browse">Tukipyynnöt</button
-    ><button id="lock">Lukitse</button>
+    ><button id="openLibrary">Ohjepankki</button
+    ><button id="openStats">Tilastot</button><button id="lock">Lukitse</button>
   </nav>
   <main hidden>
     <article id="archive" hidden>
@@ -170,9 +171,22 @@
             placeholder="Mikä ratkaisi ongelman?"
           ></textarea>
         </label>
+        <button type="button" id="assist">
+          Tarkista ja ehdota prioriteettia
+        </button>
+        <button type="button" id="reuse" hidden>Tee ratkaisusta ohje</button>
         <button class="primary" id="save">Tallenna paikallisesti</button>
       </form>
       <output id="result"></output>
     </aside>
   </main>
+
+  <dialog id="panel" aria-labelledby="panelTitle">
+    <section>
+      <h2 id="panelTitle"></h2>
+      <button id="closePanel">Sulje</button>
+    </section>
+    <div id="content"></div>
+    <output id="panelStatus" role="status"></output>
+  </dialog>
 </html>

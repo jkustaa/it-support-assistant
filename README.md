@@ -4,7 +4,40 @@ Suomenkielinen työkalu lähituen ensiarvioon. Käyttäjä voi etsiä ohjeen, ki
 
 **Käyttöraja** · Yhden käyttäjän työnäyte kuvitteelliselle aineistolle. Tietokanta on salaamaton. Älä syötä henkilötietoja, salasanoja tai yrityksen aineistoa. Lue [tietoturva ja palvelinkokeilun rajat](SECURITY.md).
 
-## Tukipyynnön käsittely · 0.2.0
+## Uutta versiossa 0.3.0
+
+**Kokeile ilman verkkoyhteyttä.** [Käynnistä työtila](#kokeile-kahdessa-minuutissa), kirjoita ongelmaksi ”VPN ei toimi” ja vaikutukseksi ”Koko toimipiste”. Valitse **Tarkista ja ehdota prioriteettia**. Saat yhteenvedon, luokan ja perustellun P1-ehdotuksen. Voit sulkea ehdotuksen tai käyttää sitä lomakkeella. Päätä itse, vastaako kiireellisyys tilannetta.
+
+| Tehtävä | Toteutus ja rajaus |
+| --- | --- |
+| Tietojen suojaus | [privacy.py](privacy.py) peittää tunnistettuja merkkijonoja ennen mallikutsua ja tallennusta. Tarkista tulos itse. |
+| Luokittelu | [agents.py](agents.py) päättelee aiheen ja ehdottaa prioriteettia tekstin perusteella. Aihe on ehdotus, jota ei tallenneta erikseen. |
+| Dokumentointi | Yhteenveto perustuu lomakkeeseen. Uuden pyynnön tyhjiin kenttiin voidaan ehdottaa keskustelun ilmauksia kuten ”Vaikutus: tiimi” ja ”Kokeilin uudelleenkäynnistystä”. |
+| Ratkaisuhaku | [app.py](app.py) etsii ensin paikallisen osuman. Tarvittaessa Ollama arvioi yhden vektorihaun ehdokkaan. |
+| Lähteiden haku | [importer.py](importer.py) hakee vain käyttäjän erikseen valitseman valmistajan artikkelin. [library.py](library.py) hallitsee hyväksyntää. |
+
+Nämä tehtäväagentit ovat rajattuja ohjelmatoimintoja. Vain semanttinen haku käyttää malleja. Tehtävät eivät käynnistä toisiaan itsenäisesti. **Tilastot** näyttää koko rekisterin tilat, prioriteetit, myöhässä olevat avoimet pyynnöt sekä ratkaistujen pyyntöjen keskimääräisen ajan ja tavoiteosuman. Viiva tarkoittaa, ettei ratkaisuja ole.
+
+### Ratkaisusta uusi ohje
+
+1. Avaa **Tukipyynnöt → Ratkaisuarkisto** ja valitse tallennettu ratkaisu.
+2. Valitse **Tee ratkaisusta ohje**. Tarkista ongelmasta ja ratkaisusta esitäytetyt tekstit. Pitkät tekstit katkaistaan 100 ja 600 merkkiin.
+3. Yleistä ohje, poista tunnisteet ja lisää hakusanat välilyönnein. Vahvista vasta tarkistuksen jälkeen.
+4. Aloita uusi keskustelu ja kokeile hakusanaa. Lähteenä näkyy OH-tunniste. **Ohjepankki** näyttää hyväksytyt lisäohjeet ja mahdollistaa poistamisen.
+
+Ohje on itsenäinen kopio. Alkuperäisen tukipyynnön muokkaaminen tai avaaminen uudelleen ei muuta ohjetta. Alkuperäistä pyyntöä ei käytetä hakudokumenttina.
+
+### Valinnainen verkkohaku
+
+Tavallinen käynnistys pitää verkkohaun pois päältä. Jos käyttö on sallittua, pysäytä ensin vanha palvelin ja käynnistä macOS- tai Linux-päätteessä:
+
+```sh
+SUPPORT_WEB=1 uv run --offline --no-project --python 3.12 python app.py
+```
+
+Asetus `--offline` koskee uv:n paketinhallintaa. Valitse **Ohjepankki** ja hae [Macin Wi-Fi-ohje](https://support.apple.com/fi-fi/101588) tai [kameraohje](https://support.apple.com/fi-fi/102437). Selain näyttää otteen. Tarkista lähde ja kirjoita lyhyt oma ohje 10 minuutin kuluessa. Esikatselun voi sulkea tallentamatta. Verkkohaku ei käynnisty keskustelusta. Jos organisaation verkkosäännöt estävät haun, käytä paikallista ohjepankkia.
+
+## Tukipyynnön käsittely
 
 **Siirry suoraan tukipyyntöön** vie lomakkeelle ilman keskustelua. Sama ohjekortti näytetään vain kerran keskustelussa. Toistuva kysymys, ”Ei auttanut” tai kaksi peräkkäistä tuloksetonta hakua päättää ohjehaun. Uusi keskustelu aloittaa alusta.
 
@@ -66,7 +99,7 @@ flowchart TD
 
 - **Nopea haku.** 18 ohjetta kattavat muun muassa laitteita, VPN:n, verkkoyhteydet, sähköpostin ja tietojenkalastelun. Tunnistetut ilmaukset toimivat ilman Ollamaa. Muutamat jatkovastaukset hyödyntävät kahdeksan viimeisen käyttäjäviestin avainsanaosumia.
 - **Semanttinen haku.** Käynnistä halutessasi paikallinen Ollama osoitteessa 127.0.0.1 portissa 11434. Tarkista komennolla `ollama list`, että mallit `qwen3-embedding:0.6b` ja `qwen2.5:3b` ovat asennettuina. Sovellus ei lataa malleja verkosta.
-- **Muistinkäyttö.** Ohjevektorit jäävät prosessin muistiin. Mallit ajetaan peräkkäin ja niitä pyydetään vapauttamaan muisti heti. Ensihaku voi kestää kymmeniä sekunteja. Avainsanahaku ja lomake toimivat myös mallin ollessa varattu.
+- **Muistinkäyttö.** Ohjevektorit jäävät prosessin muistiin. Mallikutsut ajetaan peräkkäin. Vektorointi käsittelee enintään 18 uutta ohjetta erässä. Välierän jälkeen malli pidetään valmiina enintään 15 sekuntia. Viimeisen erän ja luokittelun jälkeen pyydetään muistin vapautusta. Ensihaku voi kestää kymmeniä sekunteja. Avainsanahaku ja lomake toimivat myös mallin ollessa varattu.
 - **Tietovirta.** Mallille välitetään tarvittaessa nykyinen kysymys ja ohjeaineisto. Tallennettuja pyyntöjä ei käytetä hakuaineistona. Keskustelua ei tallenneta tietokantaan. Ensimmäinen viesti kopioidaan muokattavaksi ongelmakuvaukseksi.
 
 ## Ylläpito ja testaaminen
