@@ -7,6 +7,7 @@ from contextlib import closing
 from pathlib import Path
 
 from knowledge import EXTRA
+from workflow import migrate
 
 DATABASE = Path(__file__).with_name("support.db")
 ARTICLES = [
@@ -51,12 +52,8 @@ def initialize(db):
             issue TEXT NOT NULL, impact TEXT NOT NULL, attempted TEXT NOT NULL
         );
     """)
-    columns = {row[1] for row in db.execute("PRAGMA table_info(tickets)")}
     with db:
-        if "revision" not in columns:
-            db.execute(
-                "ALTER TABLE tickets ADD COLUMN revision INTEGER NOT NULL DEFAULT 1"
-            )
+        migrate(db)
         db.executemany("INSERT OR IGNORE INTO articles VALUES (?, ?, ?, ?)", ARTICLES)
 
 

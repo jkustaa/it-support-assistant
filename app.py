@@ -11,6 +11,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock, BoundedSemaphore
 
 import support
+import workflow
+from workflow import Conflict
 
 HOST = "127.0.0.1:8765"
 LOCK = Lock()
@@ -56,15 +58,21 @@ def chat(db, history):
         "mitä seuraavaksi",
         "ei toimi edelleen",
     }
-    if followup:
-        for previous in reversed(history[:-1]):
-            matches = support.search(db, previous)
-            if matches:
-                return dict(
-                    answer="Kiitos tarkistuksesta. Kirjaa kokeilemasi vaiheet "
-                    "tukipyyntöön ja ota yhteys IT-tukeen.",
-                    sources=matches,
-                )
+    if followup or any(
+        query.casefold().strip(" .!?") == prev.casefold().strip(" .!?")
+        for prev in history[:-1]
+    ):
+        return dict(
+            answer="Kirjaa tukipyyntöön, mitä kokeilit ja miten ongelma vaikuttaa työhön.",
+            sources=[],
+            handoff=True,
+        )
+    if matches:
+        return dict(
+            answer="Kiitos tarkistuksesta. Kirjaa kokeilemasi vaiheet "
+            "tukipyyntöön ja ota yhteys IT-tukeen.",
+            sources=matches,
+        )
     if matches:
         matches.sort(key=lambda hit: hit[0] not in ("KB-012", "KB-013"))
         return dict(
@@ -111,7 +119,10 @@ def chat(db, history):
                 dict(
                     role="system",
                     content="Classify two Finnish helpdesk texts. Set relevant to true if the user "
-                    "describes the same issue as this article, otherwise false. Article: " + title + " " + solution,
+                    "describes the same issue as this article, otherwise false. Article: "
+                    + title
+                    + " "
+                    + solution,
                 ),
                 dict(role="user", content=query),
             ],
@@ -140,16 +151,6 @@ def chat(db, history):
         LOCK.release()
 
 
-class Conflict(Exception):
-    pass
-
-
-def number(value):
-    if type(value) is not int or not 1 <= value < 2**63:
-        raise ValueError()
-    return value
-
-
 def process(db, path, data):
     if path == "/chat":
         history = data.get("history")
@@ -159,44 +160,7 @@ def process(db, path, data):
             and all(isinstance(s, str) and s.strip() and len(s) <= 600 for s in history)
         ):
             return chat(db, history)
-    if path == "/tickets":
-        before = number(data.get("before", 2**63 - 1))
-        rows = db.execute(
-            "SELECT id,created_at,substr(issue,1,100) FROM tickets "
-            "WHERE id < ? ORDER BY id DESC LIMIT 21",
-            (before,),
-        ).fetchall()
-        return dict(items=rows[:20], more=len(rows) > 20)
-    if path == "/ticket":
-        row = db.execute(
-            "SELECT issue,impact,attempted,revision FROM tickets WHERE id=?",
-            (number(data.get("id")),),
-        ).fetchone()
-        if not row:
-            raise Conflict()
-        return dict(fields=row[:3], revision=row[3])
-    if path in ("/save", "/update") and data.get("confirmed") is True:
-        fields = [data.get(k) for k in ("issue", "impact", "attempted")]
-        if all(isinstance(s, str) and s.strip() and len(s) <= 2000 for s in fields):
-            with db:
-                if path == "/update":
-                    key = number(data.get("id"))
-                    revision = number(data.get("revision"))
-                    changed = db.execute(
-                        "UPDATE tickets SET issue=?,impact=?,attempted=?,"
-                        "revision=revision+1 WHERE id=? AND revision=?",
-                        (*[s.strip() for s in fields], key, revision),
-                    )
-                    if not changed.rowcount:
-                        raise Conflict()
-                    return dict(id=key)
-                return dict(
-                    id=db.execute(
-                        "INSERT INTO tickets(issue,impact,attempted) VALUES(?,?,?)",
-                        [s.strip() for s in fields],
-                    ).lastrowid
-                )
-    raise ValueError()
+    return workflow.process(db, path, data)
 
 
 class Handler(BaseHTTPRequestHandler):

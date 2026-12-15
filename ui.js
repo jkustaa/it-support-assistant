@@ -58,12 +58,42 @@ const [
 ].map(byId);
 const logBox = byId("log"),
   messages = [],
-  fields = ["issue", "impact", "attempted"].map(byId);
+  fields = [
+    "issue",
+    "impact",
+    "attempted",
+    "priority",
+    "state",
+    "resolution",
+  ].map(byId);
+const empty = ["", "", "", "P3", "Uusi", ""];
+const state = byId("state"),
+  resolution = byId("resolution"),
+  filters = byId("filters"),
+  sf = byId("stateFilter"),
+  pf = byId("priorityFilter");
+for (const option of state.options) sf.add(option.cloneNode(true));
+for (const option of byId("priority").options)
+  pf.add(new Option(option.value, option.value));
+function syncSolution() {
+  const resolved = state.value === "Ratkaistu";
+  byId("solutionBox").hidden = !resolved;
+  resolution.required = resolved;
+}
+state.onchange = syncSolution;
+byId("direct").onclick = () => {
+  if (saved) resetChat.click();
+  if (!saved) issue.focus();
+};
+let applied = {},
+  seen = new Set(),
+  misses = 0;
+
 const main = document.querySelector("main"),
   nav = document.querySelector("nav");
 let key = "",
   editing = null,
-  draft = ["", "", ""],
+  draft = empty,
   saved = false,
   browsing = false,
   cursor;
@@ -135,8 +165,21 @@ chatForm.onsubmit = async (e) => {
   busy.textContent = "Haen ohjeita ja odotan Ollamaa…";
   try {
     const data = await post("/chat", { history: messages.slice(-8) });
+    const fresh = data.sources.filter(([id]) => !seen.has(id));
+    misses = data.sources.length ? 0 : misses + 1;
+    if (data.handoff || (data.sources.length && !fresh.length) || misses >= 2) {
+      bubble(
+        saved
+          ? "Tukipyyntö on jo tallennettu. Voit muokata sitä Tukipyynnöt-näkymässä."
+          : "Siirry tukipyyntöön ja kirjaa, mitä olet jo kokeillut.",
+      );
+      chatForm.hidden = true;
+      if (!browsing && !saved) impact.focus();
+      return;
+    }
+    fresh.forEach(([id]) => seen.add(id));
     bubble(data.answer);
-    for (const [key, title, solution] of data.sources)
+    for (const [key, title, solution] of fresh)
       bubble(key + " · " + title + "\n" + solution, "source");
   } catch {
     bubble("Yhteys paikalliseen palvelimeen epäonnistui.");
@@ -149,8 +192,9 @@ const values = () => fields.map((f) => f.value);
 function fill(data, readonly = false) {
   fields.forEach((f, i) => {
     f.value = data[i];
-    f.readOnly = readonly;
+    f.disabled = readonly;
   });
+  syncSolution();
   save.disabled = readonly;
 }
 function discard() {
@@ -176,7 +220,7 @@ function show(list) {
     ? "Avaa pyyntö luettelosta tarkastelua ja muokkaamista varten."
     : draftHint;
   save.textContent = list ? "Tallenna muutokset" : "Tallenna paikallisesti";
-  fill(list ? ["", "", ""] : draft, Boolean(!list && saved));
+  fill(list ? empty : draft, Boolean(!list && saved));
 }
 home.onclick = () => {
   if (browsing && discard()) show(false);
@@ -193,14 +237,47 @@ async function loadList(append = false) {
   more.hidden = true;
   if (!append) items.replaceChildren();
   try {
-    const data = await post("/tickets", append ? { before: cursor } : {});
+    const data = await post("/tickets", {
+      ...applied,
+      ...(append ? { before: cursor } : {}),
+    });
+    const t = data.totals;
+    byId("totals").textContent =
+      "Kaikki pyynnöt · Avoinna " +
+      t.active +
+      " · Myöhässä " +
+      t.overdue +
+      " · Ajallaan ratkaistu " +
+      t.ontime +
+      "/" +
+      t.resolved;
+    byId("snapshot").textContent =
+      "Ratkaisuaika · tarkistettu " +
+      new Date().toLocaleTimeString("fi-FI") +
+      " · Päivitä saadaksesi uusimman tilanteen";
     if (!data.items.length && !append)
       items.textContent = "Ei tallennettuja tukipyyntöjä.";
-    for (const [id, date, title] of data.items) {
+    for (const [
+      id,
+      date,
+      title,
+      priority,
+      phase,
+      closed,
+      solution,
+      sla,
+    ] of data.items) {
       const b = document.createElement("button"),
         meta = document.createElement("small");
-      meta.textContent = "#" + id + " · " + date;
+      meta.textContent =
+        "#" + id + " · " + priority + " · " + phase + " · " + sla;
+      if (/^(Ylittynyt|Myöhässä)/.test(sla)) meta.className = "late";
       b.append(meta, title);
+      if (solution) {
+        const preview = document.createElement("small");
+        preview.textContent = solution;
+        b.append(preview);
+      }
       b.onclick = async () => {
         if (!discard()) return;
         pending = true;
@@ -210,7 +287,11 @@ async function loadList(append = false) {
             row.classList.toggle("active", row === b);
           heading.textContent = "Tukipyyntö #" + id;
           hint.textContent =
-            "Luotu " + date + " UTC · Versio " + editing.revision;
+            "Luotu " +
+            date +
+            " UTC · Versio " +
+            editing.revision +
+            (closed ? " · Ratkaistu " + closed + " UTC" : "");
           ticket.hidden = false;
           fill(editing.fields);
           result.textContent = "";
@@ -231,8 +312,30 @@ async function loadList(append = false) {
     pending = false;
   }
 }
+filters.onsubmit = (e) => {
+  e.preventDefault();
+  refresh.click();
+};
+byId("solutions").onclick = () => {
+  if (!pending) {
+    filters.reset();
+    sf.value = "Ratkaistu";
+    refresh.click();
+  }
+};
+byId("allTickets").onclick = () => {
+  if (!pending) {
+    filters.reset();
+    refresh.click();
+  }
+};
 refresh.onclick = () => {
   if (discard()) {
+    applied = {
+      state: sf.value,
+      priority: pf.value,
+      query: byId("query").value.trim(),
+    };
     show(true);
     loadList();
   }
@@ -241,14 +344,24 @@ more.onclick = () => loadList(true);
 ticket.onsubmit = async (e) => {
   e.preventDefault();
   if (save.disabled || pending || (browsing && !editing)) return;
-  if (values().some((v) => !v.trim())) {
-    result.textContent = "Täytä kaikki kentät.";
+  if (
+    values()
+      .slice(0, 3)
+      .some((v) => !v.trim()) ||
+    (resolution.required && !resolution.value.trim())
+  ) {
+    result.textContent = "Täytä kaikki näkyvät kentät.";
     return;
   }
   if (
     !confirm(
       editing
-        ? "Tallennetaanko muutokset pyyntöön #" + editing.id + "?"
+        ? (editing.fields[4] === "Ratkaistu" && !resolution.required
+            ? "Avaaminen poistaa aiemman ratkaisun ja ratkaisuajan. "
+            : "") +
+            "Tallennetaanko muutokset pyyntöön #" +
+            editing.id +
+            "?"
         : "Tallennetaanko tiedot paikallisesti?",
     )
   )
@@ -261,6 +374,7 @@ ticket.onsubmit = async (e) => {
       id: editing?.id,
       revision: editing?.revision,
       ...Object.fromEntries(fields.map((f) => [f.id, f.value])),
+      resolution: resolution.required ? resolution.value : "",
     });
     if (editing) {
       editing = null;
@@ -288,13 +402,16 @@ resetChat.onclick = () => {
   if (pending || send.disabled) return;
   if (
     !saved &&
-    (messages.length || values().some(Boolean)) &&
+    (messages.length || values().some((v, i) => v !== empty[i])) &&
     !confirm("Hylätäänkö keskustelu ja luonnos?")
   )
     return;
   saved = false;
+  chatForm.hidden = false;
   messages.length = 0;
-  draft = ["", "", ""];
+  seen.clear();
+  misses = 0;
+  draft = empty;
   logBox.querySelectorAll("p:not(:first-of-type)").forEach((p) => p.remove());
   logBox.append(examples);
   msg.value = "";

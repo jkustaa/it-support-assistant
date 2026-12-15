@@ -4,6 +4,26 @@ Suomenkielinen työkalu lähituen ensiarvioon. Käyttäjä voi etsiä ohjeen, ki
 
 **Käyttöraja** · Yhden käyttäjän työnäyte kuvitteelliselle aineistolle. Tietokanta on salaamaton. Älä syötä henkilötietoja, salasanoja tai yrityksen aineistoa. Lue [tietoturva ja palvelinkokeilun rajat](SECURITY.md).
 
+## Tukipyynnön käsittely · 0.2.0
+
+**Siirry suoraan tukipyyntöön** vie lomakkeelle ilman keskustelua. Sama ohjekortti näytetään vain kerran keskustelussa. Toistuva kysymys, ”Ei auttanut” tai kaksi peräkkäistä tuloksetonta hakua päättää ohjehaun. Uusi keskustelu aloittaa alusta.
+
+1. Kirjaa oire, vaikutus ja kokeillut vaiheet. Jos mitään ei ole kokeiltu, kirjoita ”Ei vielä kokeiluja”.
+2. Valitse prioriteetti vaikutuksen ja kiireellisyyden mukaan. Vahvista tallennus.
+3. Avaa **Tukipyynnöt**. Voit rajata listaa tilan tai prioriteetin mukaan ja hakea ongelman tai ratkaisun tekstistä. Paina **Hae**. Avaa pyyntö ja vaihda tila esimerkiksi **Työn alla** tai **Odottaa**.
+4. Valitse **Ratkaistu** ja kirjaa toimiva ratkaisu. **Ratkaisuarkisto** näyttää ratkaistut pyynnöt. Ratkaisun tekstin korjaus säilyttää alkuperäisen ratkaisuajan. Uudelleenavaaminen poistaa ratkaisun ja sen ajan vahvistuksen jälkeen. Säilytä tarvittavat havainnot kokeiltujen vaiheiden kentässä ennen avaamista.
+
+| Prioriteetti | Esimerkki | Ratkaisuaika |
+| --- | --- | ---: |
+| P1 Kriittinen | Koko toimipisteen työ pysähtyy | 4 h |
+| P2 Korkea | Tiimin keskeinen toiminto estyy | 12 h |
+| P3 Normaali | Yhden käyttäjän ongelma, kiertotie käytössä | 48 h |
+| P4 Matala | Kiireetön neuvontapyyntö | 120 h |
+
+Nämä ovat esimerkkitavoitteita. [workflow.py](workflow.py) laskee määräajan luontihetkestä kalenteritunteina myös odotuksen ja viikonlopun aikana. Luettelossa määräajat ovat UTC-ajassa. Prioriteetin muutos laskee tavoitteen uudelleen alkuperäisestä luontiajasta myös ratkaistuille pyynnöille. Aikarajalla valmistunut ratkaisu on ajoissa. Yhteenveto kattaa koko rekisterin rajauksesta riippumatta. Valitse **Päivitä** tarkistaaksesi tilanteen. Seuranta koskee ratkaisuaikaa. Ensivastetta, työaikakalenteria tai taustahälytyksiä ei ole.
+
+Vanhoille pyynnöille asetetaan Uusi ja P3. Niiden alkuperäinen luontiaika säilyy, joten ne voivat näkyä myöhästyneinä heti päivityksen jälkeen.
+
 ## Kokeile kahdessa minuutissa
 
 Käytä Pythonia 3.12 tai uudempaa. Aja projektikansiossa macOS:llä tai Linuxilla seuraava komento.

@@ -247,3 +247,54 @@ input {
     font-size: 13px;
   }
 }
+select {
+  padding: 10px;
+  background: white;
+  font: inherit;
+  color: inherit;
+  border: 1px solid #bccbe1;
+  border-radius: 10px;
+}
+#ticket select {
+  display: block;
+  width: 100%;
+  margin: 5px 0 14px;
+}
+#ticket textarea {
+  height: 76px;
+  margin-bottom: 10px;
+}
+#ticket label {
+  display: block;
+}
+#ticket label[hidden] {
+  display: none;
+}
+#direct,
+#archive .row,
+#snapshot {
+  margin-top: 12px;
+}
+#items small.late {
+  color: #ab3022;
+  font-weight: 650;
+}
+#items small {
+  margin: 4px 0;
+}
+#archive {
+  min-height: 640px;
+}
+@media (min-width: 801px) {
+  article {
+    min-height: 760px;
+  }
+}
+#totals {
+  background: #edf3ff;
+  padding: 10px;
+  border-radius: 10px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}

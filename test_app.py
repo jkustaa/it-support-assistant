@@ -45,7 +45,8 @@ class WebTests(unittest.TestCase):
     @patch("app.ollama", side_effect=OSError)
     def test_offline_followup(self, model):
         result = app.chat(self.db, ["Mikrofoni", "Ei auttanut"])
-        self.assertEqual(result["sources"][0][0], "KB-003")
+        self.assertTrue(result["handoff"])
+        self.assertFalse(result["sources"])
         model.assert_not_called()
 
     @patch("app.ollama")
@@ -112,7 +113,7 @@ class WebTests(unittest.TestCase):
         support.initialize(self.db)
         self.assertEqual(
             app.process(self.db, "/ticket", {"id": 7}),
-            dict(fields=("a", "b", "c"), revision=1),
+            dict(fields=("a", "b", "c", "P3", "Uusi", ""), revision=1),
         )
 
     def test_update_conflict(self):
@@ -126,7 +127,7 @@ class WebTests(unittest.TestCase):
             app.process(self.db, "/update", dict(data, issue="Lost"))
         self.assertEqual(
             app.process(self.db, "/ticket", {"id": 1}),
-            dict(fields=("<test>", "Yksi", "Ei"), revision=2),
+            dict(fields=("<test>", "Yksi", "Ei", "P3", "Uusi", ""), revision=2),
         )
 
     def test_pagination(self):

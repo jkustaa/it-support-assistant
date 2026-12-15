@@ -27,3 +27,13 @@ Avaa selaimessa http://127.0.0.1:8765/ ja käytä palvelimella luotua avainta su
 ## Ennen oikeaa käyttöä
 
 Tarvitaan organisaation tietosuojan arviointi, käyttäjäkohtainen tunnistautuminen ja valtuutus, valvonta, suojattu tuotantopalvelin, auditointiloki, salattu tallennus, säilytysajat ja palautusharjoitus. Älä jaa nykyistä avainta tiimille. Älä lisää tukipyyntöjä, avaimia tai lokitietoja GitHubin virheilmoituksiin.
+
+## Verkkohaku ja agentit tulevaisuudessa
+
+Versiossa 0.2.0 ei ole verkkohakua eikä itsenäisiä agentteja. Arkiston sisältöä ei lisätä mallin hakuaineistoon. Käyttöavaimen haltija voi lukea kaikki ratkaisut ja muokata niitä. Ratkaisut ovat osa samaa tietokantaa kuin pyynnöt.
+
+Mahdollinen seuraava kokeilu olisi erillinen ohjeiden tuontipalvelu. Se saisi lukea vain ylläpitäjän hyväksymiä valmistajien ohjesivuja. Palvelulle ei annettaisi pääsyä tukipyyntöihin, käyttöavaimeen tai sisäverkon palveluihin. Ulospäin lähtevä liikenne rajattaisiin myös verkkotasolla. Sivun sisältö käsiteltäisiin epäluotettavana aineistona. Tukihenkilö tarkistaisi ohjeen, lähdeosoitteen ja päiväyksen ennen paikallista julkaisua.
+
+Hakua, luokittelua ja kirjaamista voi kokeilla erillisinä peräkkäisinä tehtävinä samalla mallilla. Jokaisella olisi rajattu syöte, tarkistettava tulos ja enintään yksi yritys. Malli ei saisi suorittaa komentoja eikä kirjoittaa tietokantaan. Vain sovelluksen vahvistettu työnkulku saisi tallentaa muutokset.
+
+Taustaa ulkoisten sisältöjen vaikutuksesta mallin toimintaan on [OWASPin kuvauksessa](https://genai.owasp.org/llmrisk/llm01-prompt-injection/).

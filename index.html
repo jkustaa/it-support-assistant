@@ -52,7 +52,30 @@
         <h2>Tukipyynnöt</h2>
         <button id="refresh">Päivitä</button>
       </section>
-      <small>Uusimmat ensin · ajat UTC-aikavyöhykkeellä</small>
+      <div class="row">
+        <button id="solutions">Ratkaisuarkisto</button
+        ><button id="allTickets">Kaikki</button>
+      </div>
+      <form id="filters">
+        <input
+          id="query"
+          type="search"
+          maxlength="100"
+          placeholder="Hae ongelmasta tai ratkaisusta"
+          aria-label="Haku"
+        />
+        <div class="row">
+          <select id="stateFilter" aria-label="Rajaa tilan mukaan">
+            <option value="">Kaikki tilat</option>
+          </select>
+          <select id="priorityFilter" aria-label="Rajaa prioriteetin mukaan">
+            <option value="">Kaikki prioriteetit</option>
+          </select>
+          <button>Hae</button>
+        </div>
+      </form>
+      <div id="totals" role="status"></div>
+      <small id="snapshot"></small>
       <div id="items"></div>
       <button id="more" hidden>Näytä lisää</button>
     </article>
@@ -61,6 +84,7 @@
         <h2>Keskustelu</h2>
         <button id="resetChat">＋ Uusi keskustelu</button>
       </section>
+      <button id="direct">Siirry suoraan tukipyyntöön</button>
       <div id="log" role="log">
         <strong>Miten voin auttaa?</strong>
         <p>
@@ -91,8 +115,8 @@
     <aside>
       <h2 id="heading">Tukipyyntöluonnos</h2>
       <small id="hint"
-        >Tarkista ja täydennä tiedot. Pyyntö tallennetaan vain tälle
-        koneelle.</small
+        >Voit täyttää pyynnön ilman keskustelua. Tiedot jäävät paikalliseen
+        rekisteriin.</small
       >
       <form id="ticket">
         <label
@@ -120,6 +144,30 @@
             maxlength="2000"
             rows="3"
             placeholder="Mitä olet jo kokeillut?"
+          ></textarea>
+        </label>
+        <label
+          >Prioriteetti ja ratkaisuaika<select id="priority">
+            <option value="P1">P1 · Kriittinen · 4 h</option>
+            <option value="P2">P2 · Korkea · 12 h</option>
+            <option value="P3" selected>P3 · Normaali · 48 h</option>
+            <option value="P4">P4 · Matala · 120 h</option>
+          </select></label
+        >
+        <label
+          >Tila<select id="state">
+            <option>Uusi</option>
+            <option>Työn alla</option>
+            <option>Odottaa</option>
+            <option>Ratkaistu</option>
+          </select></label
+        >
+        <label id="solutionBox" hidden
+          >Ratkaisu<textarea
+            id="resolution"
+            maxlength="2000"
+            rows="3"
+            placeholder="Mikä ratkaisi ongelman?"
           ></textarea>
         </label>
         <button class="primary" id="save">Tallenna paikallisesti</button>
