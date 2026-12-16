@@ -11,7 +11,7 @@ Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tuki
 **[Avaa esittely selaimessa](https://jkustaa.github.io/it-support-assistant/)** · Ei asennusta, kirjautumista tai mallilatauksia.
 
 1. Valitse **Muut ei kuule mua**. Chat näyttää mikrofoniohjeen KB-003. **Ohje auttoi** tyhjentää keskustelun luomatta pyyntöä.
-2. Kokeile kirjoitusvirhettä **Tulostn ei toimi** ja valitse **Ei auttanut**. Korjaa kuvaus ja lisää vaikutus sekä kokeillut vaiheet. Vahvista esimerkkipyyntö.
+2. Valitse **Tulostin ei toimi** ja sitten **Ei auttanut**. Korjaa kuvaus ja lisää vaikutus sekä kokeillut vaiheet. Vahvista esimerkkipyyntö.
 3. Vaihda näkymään **IT-tuki**. Valitse luomasi pyyntö, vaihda tilaksi **Ratkaistu**, kirjaa ratkaisu ja tallenna. Palaa **Käyttäjä**-näkymään lukemaan vastaus.
 4. Kokeile myös suoraa polkua **Tee tukipyyntö**. Kirjoita ongelmaksi ”VPN ei yhdistä”. Selain ehdottaa ohjetta jo kirjoittaessa.
 

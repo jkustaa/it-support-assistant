@@ -121,10 +121,10 @@ class BrowserChecks(unittest.TestCase):
 
     def test_user_to_staff_and_back(self):
         p = self.visit()
-        self.click("Tulostn ei toimi")
+        self.click("Tulostin ei toimi")
         expect(p.get_by_role("log")).to_contain_text("KB-001")
         self.click("Ei auttanut")
-        expect(p.locator("#issue")).to_have_value("Tulostn ei toimi")
+        expect(p.locator("#issue")).to_have_value("Tulostin ei toimi")
         p.locator("#issue").fill("Tulostus pysähtyi")
         p.locator("#impact").fill("Lähetys odottaa")
         p.locator("#tried").fill("Testisivu")
