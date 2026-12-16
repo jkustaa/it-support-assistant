@@ -84,7 +84,7 @@ Paikallisesti läpäistiin 80 Python-testiä kaikilla lisäosilla, 4 Node-testi�
 
 Erillisellä testikannalla kokeiltiin alustusta, esimerkkituonnin perumista, kahden ohjeen hyväksyntää ja allekirjoitusavaimen luontia. Esittelyn molemmat roolit tarkistettiin 320, 375, 768 ja 1024 pikselin leveyksillä. Paikallinen päivitys kokeiltiin varmuuskopion jälkeen ilman verkkolatauksia. Ulkopuolista tietoturva-auditointia ei tehty.
 
-Intel MacBook Air, 8 Gt RAM, macOS ja Python 3.12. Vain kuvitteellista aineistoa.
+Intel-based Mac, 8 Gt RAM, macOS ja Python 3.12. Vain kuvitteellista aineistoa.
 
 ## Versio 0.9.0
 

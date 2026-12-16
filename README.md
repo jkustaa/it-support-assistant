@@ -1,56 +1,26 @@
 # IT Support Assistant 1.4.0
 
-**[Kokeile suomeksi](https://jkustaa.github.io/it-support-assistant/)** · **[Demo in English](https://jkustaa.github.io/it-support-assistant/?lang=en)** · [Testitulokset](TESTAUS.md) · [Käyttöönotto](KAYTTO-14.md)
+[Browser demo](https://jkustaa.github.io/it-support-assistant/?lang=en) · [Finnish demo](https://jkustaa.github.io/it-support-assistant/) · [OpenAPI](openapi.json)
 
-Käyttäjä voi etsiä ohjeen tai tehdä tukipyynnön suoraan. Jos ohje ei auta, ensimmäinen viesti siirtyy muokattavaksi luonnokseksi. Käyttäjä tarkistaa, mitä IT-tuelle tallennetaan. Tukihenkilö näkee työjonossa jo kokeillut vaiheet, vaikutuksen ja jäljellä olevan ratkaisuajan.
+Search approved troubleshooting guides, turn an unresolved question into an editable ticket and track it through the support queue. The browser demo uses fictional data and resets on reload. It runs without authentication, persistence or a language model.
 
-## Kokeile kahdessa minuutissa
+## Try the workflow
 
-1. Valitse **Muut ei kuule mua**. Avaa **Näytä haun vaiheet** ja tarkista mikrofoniohje KB-003.
-2. Valitse **Ei auttanut**. Kirjaa vaikutus ja kokeillut vaiheet. Vahvista esimerkkipyyntö.
-3. Vaihda näkymään **IT-tuki**. Avaa pyyntö, vaihda tilaksi **Ratkaistu**, kirjaa ratkaisu ja tallenna. Palaa käyttäjänä lukemaan vastaus.
+In the Finnish demo, select **Muut ei kuule mua**. Inspect the search steps for microphone guide KB-003. Choose **Ei auttanut**, describe the impact and confirm the draft. Switch to **IT-tuki**, record a resolution and mark the ticket **Ratkaistu**. Return to the requester view to check the answer.
 
-Esittely toimii selaimessa kuvitteellisilla tiedoilla. Kokeilun muutokset häviävät sivun päivityksessä. Esittely ei käytä kirjautumista, tietokantaa tai kielimallia.
+![Self-service search](kuvat/itsepalvelu.png)
+![Support queue](kuvat/tyojono.png)
 
-![Käyttäjän näkymä ja mikrofoniohje](kuvat/itsepalvelu.png)
+## Local architecture
 
-<details>
-<summary>Näytä IT-tuen työjono</summary>
+The Python service checks permissions and searches approved articles by keyword. A match includes a source identifier. Ambiguous requests prompt clarification. Optional hybrid retrieval and Qwen can review candidates when keyword search misses. The requester reviews the draft before submission to SQLCipher.
 
-![Tukihenkilön näkymä](kuvat/tyojono.png)
+## Run and test
 
-</details>
+Install uv on macOS or Linux and run `./start.sh` from the repository root. The first run downloads dependencies and prompts for an administrator password. Open [the local service](http://127.0.0.1:8765/?lang=en). Stop with Ctrl+C. Run `.venv/bin/python -m unittest` for local tests.
 
-## Miten paikallinen palvelu toimii?
+Keyword search matched 105 of 106 expected outcomes in the Finnish evaluation. In a separate four-question comparison it scored 4/4 versus 1/4 for the model route without the initial keyword step. These small synthetic evaluations do not establish production accuracy. No external security audit has been performed.
 
-```mermaid
-flowchart TD
-    U[Selain] --> A[Python-palvelin ja käyttöoikeudet]
-    A --> S[Sanahaku hyväksytyistä ohjeista]
-    S -->|Osuma| R[Ohje ja lähdetunnus]
-    S -->|Epäselvä kysymys| T[Tarkennus tai muokattava luonnos]
-    S -->|Ei osumaa ja mallit käytössä| H[Paikallinen hybridihaku]
-    H -->|Selvä ehdokas| Q{Qwen hyväksyy?}
-    H -->|Epäselvä| T
-    Q -->|Kyllä| R
-    Q -->|Ei| T
-    R -->|Ei auttanut| T
-    U -->|Suoraan lomakkeelle| T
-    T -->|Käyttäjä vahvistaa| D[(Salattu SQLCipher-kanta)]
-```
+## Technical references in Finnish
 
-**Miksi sanahaku on oletus?** Se toimii ilman pilvipalvelua myös 8 Gt:n Intel-Macilla. Suomenkielisessä testisarjassa 105/106 tulosta vastasi odotusta. Erillisessä neljän kysymyksen vertailussa sanahaku sai 4/4 ja mallireitti ilman ensimmäistä sanahakua 1/4. [Mittaukset ja rajoitukset](TESTAUS.md) kuvaavat myös puuttuvat osumat.
-
-## Paikallinen kokeilu
-
-Asenna uv ja aja macOS- tai Linux-koneella projektikansiossa `./start.sh`. Valitse ensimmäisellä kerralla admin-tunnukselle salasana. Avaa [suomeksi](http://127.0.0.1:8765/) tai [englanniksi](http://127.0.0.1:8765/?lang=en). Ensiasennus tarvitsee verkkoyhteyden riippuvuuksia varten. Mallit ja integraatiot ovat valinnaisia.
-
-| Kiinnostuksen kohde | Lisätietoja |
-| --- | --- |
-| Tukityö, käyttöoikeudet ja palvelutasot | [Käyttäjän opas](KAYTTO.md) |
-| Python, Ollama, Strands ja hakutekniikka | [Arkkitehtuuri](ARKKITEHTUURI.md) · [Tekniset päätökset](ADR.md) |
-| Allekirjoitetut ohjeet ja tietosuoja | [Omat ohjeet](OHJEPAKETIT.md) · [Tietoturva](SECURITY.md) |
-| MCP, REST, Entra ID sekä Jira- ja ServiceNow-simulaatiot | [Integraatiot](INTEGRAATIOT.md) · [OpenAPI](openapi.json) |
-| Docker Compose, palvelin ja varmuuskopiot | [Asennus ja päivitys](KAYTTO-14.md) · [Palvelinympäristö](PALVELIN.md) |
-
-Työnäyte on tarkoitettu arviointiin synteettisellä aineistolla. Ulkopuolista tietoturva-auditointia ei ole tehty. Projektille ei ole valittu avointa lähdekoodilisenssiä.
+[Tests and limitations](TESTAUS.md) · [User guide](KAYTTO.md) · [Architecture](ARKKITEHTUURI.md) · [Decisions](ADR.md) · [Guide packs](OHJEPAKETIT.md) · [Security](SECURITY.md) · [Integrations](INTEGRAATIOT.md) · [Deployment](KAYTTO-14.md) · [Server operations](PALVELIN.md)

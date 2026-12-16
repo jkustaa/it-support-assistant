@@ -29,3 +29,16 @@ oma-aineisto/
 tukipyynnot*.csv
 
 node_modules/
+
+# Local workspace and private notes
+.vscode/
+*.code-workspace
+AGENTS.md
+LEARNING_GUIDE.md
+INTERVIEW*.md
+PORTFOLIO*.md
+learning-log.md
+private/
+*.pdf
+*.pem
+*.key

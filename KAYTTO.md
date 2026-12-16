@@ -263,5 +263,3 @@ flowchart TD
 Ensimmäinen komento ajaa automaattitestit ilman malleja. Toinen käyttää oikeaa paikallista Ollamaa ja muistitietokantaa. Kolmas avaa alkuperäisen komentorivityökalun. [Testitulokset ja rajoitteet](TESTAUS.md).
 
 Salattu tietokanta `support.db` luodaan oletuksena projektikansioon. Kopioi se talteen palvelimen ja komentorivityökalun ollessa pysäytettyinä ennen päivitystä. Käynnistys lisää aiempiin tukipyyntöihin versionumeron. Kolme alkuperäistä ohjetta ovat tiedostossa [support.py](support.py). Lisää uudet ohjeet [knowledge.py](knowledge.py)-listan loppuun, jotta tunnisteet säilyvät. Alustus lisää vain puuttuvat tunnisteet. Olemassa olevien ohjeiden päivitys edellyttää erillistä tietokantamuutosta.
-
-Kehityksessä on käytetty Codexia koodin, testien ja dokumentaation laatimiseen.

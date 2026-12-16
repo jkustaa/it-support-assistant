@@ -1,4 +1,4 @@
-# IT Support Assistant 1.4.0 · Tekninen työnäyte
+# IT Support Assistant 1.4.0
 
 ## Integraatioraja ja havaittavuus
 
