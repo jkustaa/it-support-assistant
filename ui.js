@@ -235,10 +235,12 @@ chatForm.onsubmit = async (e) => {
     } else if (!issue.value) issue.value = text;
   }
   messages.push(text);
+  if (messages.length > 8) messages.shift();
+  byId("feedback").hidden = true;
   msg.value = "";
   bubble(text, "me");
   send.disabled = true;
-  busy.textContent = "Haen ohjeita ja odotan Ollamaa…";
+  busy.textContent = "Haen sopivaa ohjetta…";
   try {
     const data = await post("/chat", { history: messages.slice(-8) });
     const fresh = data.sources.filter(([id]) => !seen.has(id));
@@ -253,8 +255,10 @@ chatForm.onsubmit = async (e) => {
       if (!browsing && !saved) impact.focus();
       return;
     }
+    clearHint();
     fresh.forEach(([id]) => seen.add(id));
     bubble(data.answer);
+    byId("feedback").hidden = !fresh.length || Boolean(saved);
     for (const [key, title, solution] of fresh)
       bubble(key + " · " + title + "\n" + solution, "source");
   } catch {
@@ -265,7 +269,9 @@ chatForm.onsubmit = async (e) => {
   }
 };
 const values = () => fields.map((f) => f.value);
+const clearHint = watchDraft(issue, seen, () => !browsing && !saved);
 function fill(data, readonly = false) {
+  clearHint();
   if (role === "requester" && editing) readonly = true;
   fields.forEach((f, i) => {
     f.value = data[i];
@@ -488,6 +494,7 @@ ticket.onsubmit = async (e) => {
         data.id +
         ". Tuki näkee pyynnön rekisterissä.";
       result.textContent = saved;
+      byId("feedback").hidden = true;
     }
   } catch (err) {
     result.textContent =
@@ -499,6 +506,24 @@ ticket.onsubmit = async (e) => {
     pending = false;
   }
 };
+byId("handoffChat").onclick = () => {
+  byId("feedback").hidden = chatForm.hidden = true;
+  bubble(
+    "Täydennä vaikutus ja kokeillut vaiheet. Tallenna vasta tarkistettuasi tiedot.",
+  );
+  impact.focus();
+};
+byId("solvedChat").onclick = () => {
+  if (
+    !pending &&
+    !send.disabled &&
+    !saved &&
+    confirm("Tyhjennetäänkö keskustelu ja luonnos ilman tallennusta?")
+  ) {
+    clearChat();
+    busy.textContent = "Ongelma ratkaistu. Tukipyyntöä ei luotu.";
+  }
+};
 resetChat.onclick = () => {
   if (pending || send.disabled) return;
   if (
@@ -507,6 +532,11 @@ resetChat.onclick = () => {
     !confirm("Hylätäänkö keskustelu ja luonnos?")
   )
     return;
+  clearChat();
+};
+function clearChat() {
+  busy.textContent = "";
+  byId("feedback").hidden = true;
   saved = false;
   chatForm.hidden = false;
   messages.length = 0;
@@ -517,7 +547,7 @@ resetChat.onclick = () => {
   logBox.append(examples);
   msg.value = "";
   show(false);
-};
+}
 
 // Panels share the authenticated client. Never render imported markup.
 const panel = byId("panel"),
@@ -750,11 +780,11 @@ byId("openLibrary").onclick = () =>
 byId("openDesk").onclick = () => {
   if (pending || (browsing && !discard())) return;
   nav.hidden = main.hidden = true;
-  byId("panel").hidden = false;
+  byId("deskPanel").hidden = false;
   const leave = mountDesk(byId("workspace"), post);
   byId("closeDesk").onclick = () => {
     if (!leave()) return;
-    byId("panel").hidden = true;
+    byId("deskPanel").hidden = true;
     byId("workspace").shadowRoot.replaceChildren();
     nav.hidden = main.hidden = false;
     if (browsing) {

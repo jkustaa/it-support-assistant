@@ -190,7 +190,12 @@ function simulation() {
         resolution: "",
         revision: 1,
         events: [
-          { created: at(0), actor: me, action: "Pyyntö luotu", note: "" },
+          {
+            created: at(0),
+            actor: d.requester ? "Käyttäjä" : me,
+            action: "Pyyntö luotu",
+            note: "",
+          },
         ],
       });
       return { id };
@@ -228,9 +233,174 @@ function simulation() {
 }
 if (typeof module !== "undefined") module.exports = simulation;
 else {
-  const main = document.getElementById("workspace");
-  mountDesk(main, simulation(), true);
-  document.getElementById("reset").onclick = () => {
+  const api = simulation(),
+    ids = [],
+    seen = new Set(),
+    $ = (id) => document.getElementById(id);
+  let leave = () => true,
+    first = "",
+    misses = 0;
+  const text = (parent, tag, value, style = "") => {
+    const el = document.createElement(tag);
+    el.className = style;
+    el.textContent = value;
+    parent.append(el);
+    return el;
+  };
+  const say = (value, style) => text($("answer"), "p", value, style);
+  const sensitive =
+    /(?:@|https?:|\b(?:salasanani|token|password|bearer|api.key)\b|salasana\s*[:=]|(?:\d[ -]?){6})/iu;
+  async function own() {
+    $("own").replaceChildren();
+    if (!ids.length)
+      text(
+        $("own"),
+        "p",
+        "Sinulla ei ole vielä pyyntöjä. Kun vahvistat luonnoksen, näet täällä sen tilan ja tuen vastauksen.",
+      );
+    for (const id of ids) {
+      const t = await api("/case", { id });
+      const box = text($("own"), "section", "");
+      text(box, "b", "#" + id + " · " + t.state);
+      text(box, "p", t.issue);
+      if (t.resolution) text(box, "p", "IT-tuen vastaus: " + t.resolution);
+    }
+  }
+  function mode(staff) {
+    if (!$("workspace").hidden && !leave()) return;
+    $("self").hidden = staff;
+    $("workspace").hidden = !staff;
+    $("user").setAttribute("aria-pressed", String(!staff));
+    $("staff").setAttribute("aria-pressed", String(staff));
+    if (staff) leave = mountDesk($("workspace"), api, true);
+    else own();
+  }
+  $("staff").onclick = () => mode(true);
+  $("user").onclick = () => mode(false);
+  function reset() {
+    first = "";
+    misses = 0;
+    seen.clear();
+    $("answer").replaceChildren();
+    $("message").value = "";
+    $("choices").hidden = $("clear").hidden = true;
+    $("examples").hidden = $("ask").hidden = false;
+    $("notice").textContent = "";
+  }
+  const clearHint = watchDraft($("issue"), seen, () => true);
+  function draft() {
+    if ($("draft").hidden) {
+      $("issue").value = first;
+      $("notice").textContent = "";
+    }
+    $("draft").hidden = false;
+    $("request").hidden = true;
+    $("ask").hidden = $("choices").hidden = $("examples").hidden = true;
+    $("direct").hidden = $("clear").hidden = true;
+    $(first ? "impact" : "issue").focus();
+  }
+  function closeDraft() {
+    clearHint();
+    $("draft").reset();
+    $("draft").hidden = true;
+    $("request").hidden = $("direct").hidden = false;
+    reset();
+  }
+  $("direct").onclick = draft;
+  $("cancel").onclick = () => {
+    if (confirm("Hylätäänkö luonnos ja keskustelu?")) closeDraft();
+  };
+  $("clear").onclick = () => {
+    reset();
+    $("message").focus();
+  };
+  $("ok").onclick = () => {
+    reset();
+    say("Asia kunnossa. Keskustelu tyhjennettiin eikä pyyntöä luotu.");
+  };
+  $("help").onclick = draft;
+  $("examples").onclick = (e) => {
+    if (e.target.tagName === "BUTTON") {
+      $("message").value = e.target.textContent;
+      $("ask").requestSubmit();
+    }
+  };
+  $("ask").onsubmit = (e) => {
+    e.preventDefault();
+    const raw = $("message").value.trim();
+    if (!raw) return;
+    if (sensitive.test(raw)) {
+      say("Poista mahdolliset tunnisteet ja salaisuudet ennen jatkamista.");
+      return;
+    }
+    const q = raw
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .replace(/[.!?]+$/, "");
+    $("message").value = "";
+    $("examples").hidden = true;
+    $("clear").hidden = false;
+    if (
+      first &&
+      [
+        "ei auttanut",
+        "ei auta",
+        "ei auttanu",
+        "ei toimi",
+        "ei vieläkään",
+        "kokeilin jo",
+        "ei toimi vieläkään",
+      ].includes(q)
+    )
+      return draft();
+    first ||= raw;
+    say(raw, "mine");
+    const hits = bundledMatches(raw);
+    const fresh = hits.filter(([id]) => !seen.has(id));
+    if (!fresh.length) {
+      if (hits.length || ++misses >= 2) {
+        say("Siirrytään tukipyyntöön. Tarkista ongelman kuvaus.");
+        return draft();
+      }
+      say(
+        "En löytänyt ohjetta. Kerro laitteen tai sovelluksen nimi tai tee tukipyyntö.",
+      );
+      return;
+    }
+    misses = 0;
+    $("choices").hidden = false;
+    for (const [id, title, , body] of fresh.slice(0, 2)) {
+      seen.add(id);
+      say(id + " · " + title + "\n" + body);
+    }
+  };
+  $("draft").onsubmit = async (e) => {
+    e.preventDefault();
+    const fields = ["issue", "impact", "tried"].map((k) => $(k).value.trim());
+    if (fields.some((s) => !s || sensitive.test(s))) {
+      $("notice").textContent = "Täytä kaikki kentät ja poista tunnisteet.";
+      return;
+    }
+    const [issue, impact, attempted] = fields;
+    const result = await api("/save", {
+      issue,
+      impact,
+      attempted,
+      priority: "P3",
+      requester: true,
+      confirmed: true,
+    });
+    ids.unshift(result.id);
+    closeDraft();
+    await own();
+    $("notice").textContent =
+      "Pyyntö #" +
+      result.id +
+      " luotiin esittelyyn. Vaihda IT-tukeen ja avaa pyyntö työjonosta.";
+    $("request").scrollIntoView({ block: "nearest" });
+  };
+  own();
+  $("reset").onclick = () => {
     if (confirm("Palautetaanko alkuperäiset esimerkit?")) location.reload();
   };
 }

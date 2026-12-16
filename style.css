@@ -357,7 +357,17 @@ dialog output {
 #panel strong {
   overflow-wrap: anywhere;
 }
-#panel {
+#deskPanel {
   width: min(1240px, 93%);
   margin: 24px auto;
+}
+
+#suggestion {
+  background: #e5f5ee;
+  color: #124e45;
+  padding: 14px;
+  border-left: 4px solid #1e806e;
+  border-radius: 6px;
+  margin: 12px 0;
+  font-size: 14px;
 }

@@ -1,6 +1,28 @@
-# Testaus 15.12.2026
+# Testaus 16.12.2026
 
 Intel MacBook Air, 8 Gt RAM, macOS ja Python 3.12. Vain kuvitteellista aineistoa.
+
+## Versio 0.7.0
+
+Paikallinen ajo kaikilla lisäosilla läpäisi 58 Python-testiä, 4 Node-testiä ja 5 Playwright-testiä. Ruff ja ohjelmakoodista muodostetun selainluettelon vertailu läpäistiin. Selaintestit käyttävät asennettua Google Chromea, väliaikaista SQLCipher-kantaa, satunnaista testitunnuksen salasanaa ja paikallisia portteja. Testit eivät tarvitse käyttäjän selainprofiilia, mallipalvelua tai pilvitunnuksia.
+
+| Chrome-testi | Mitä tarkistetaan |
+| --- | --- |
+| Suora tukipyyntö | Ehdotus ilmestyy ja poistuu tekstin vaihtuessa. Kirjoittaminen ei luo pyyntöä. |
+| Itsepalvelu 375 pikselin leveydellä | Puhekieli löytää ohjeen. Onnistunut itsepalvelu säilyttää avointen määrän. |
+| Käyttäjä ja tukihenkilö | Kirjoitusvirhe, luonnoksen korjaus, vahvistus, ratkaisu, sisäisen merkinnän rajaus omassa näkymässä ja sivun lataus uudelleen. |
+| Ei osumaa | Tunnisteen suodatus, tekstin turvallinen näyttö ja siirtyminen luonnokseen kahden ohituloksen jälkeen. |
+| Paikallinen kirjautuminen | Ohjehaku, luonnoksen tyhjennys, tarkistusikkuna, tallennuksen peruminen ja vahvistus sekä omien pyyntöjen haku. |
+
+```sh
+uv sync --locked --all-extras --no-build
+.venv/bin/python -m unittest
+.venv/bin/python demo_catalog.py --check
+node --check ui.js && node --test test_demo.cjs
+uv run --locked --with playwright==1.56.0 python browser_checks.py
+```
+
+Selaintestit sallivat sivun verkkopyynnöt vain testipalvelimelle. Esittelyssä sallitaan sivu, tyylit ja komentosarjat. Testit tarkistavat myös selaimen ohjelmavirheet. Mallit on korvattu testivastauksilla. Ajo ei mittaa oikean mallin tarkkuutta tai suorituskykyä. Muita selaimia, tuotantoverkkoa ja yrityksen omia ohjeita ei testattu.
 
 ## Versio 0.6.0
 

@@ -10,6 +10,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH=/app/.venv/bin:$PATH \
 RUN mkdir /store /keys /copies && chown 10001:10001 /store /keys /copies && chmod 700 /store /keys /copies
 COPY --from=build /app/.venv /app/.venv
 COPY *.py index.html style.css ui.js ./
-COPY docs/desk.js docs/desk.css ./docs/
+COPY docs/desk.js docs/desk.css docs/catalog.js docs/suggest.js ./docs/
 USER 10001:10001
 CMD ["python", "app.py"]

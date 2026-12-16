@@ -52,17 +52,19 @@ test("device registration and ticket linking", async () => {
 test("public file boundary", () => {
   assert.deepEqual(fs.readdirSync("docs").sort(), [
     ".nojekyll",
+    "catalog.js",
     "demo.css",
     "demo.js",
     "desk.css",
     "desk.js",
     "index.html",
+    "suggest.js",
   ]);
   assert.match(
     fs.readFileSync("docs/index.html", "utf8"),
     /connect-src 'none'/,
   );
-  for (const name of ["demo", "desk"])
+  for (const name of ["demo", "desk", "catalog", "suggest"])
     assert.doesNotMatch(
       fs.readFileSync("docs/" + name + ".js", "utf8"),
       /innerHTML|localStorage|sessionStorage|fetch\(|sendBeacon|XMLHttpRequest/,

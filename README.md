@@ -2,17 +2,44 @@
 
 Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tukipyynnön suoraan. Tukihenkilö käsittelee pyynnöt ja seuraa ratkaisuaikoja. Ylläpitäjä tarkistaa yhteiseen hakuun päätyvät ohjeet.
 
-**0.6.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
+**0.7.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
 
-## Kokeile tukihenkilön työtä kahdessa minuutissa
+## Kokeile IT-tukea käyttäjänä ja tukihenkilönä
 
 **[Avaa esittely selaimessa](https://jkustaa.github.io/it-support-assistant/)** · Ei asennusta, kirjautumista tai mallilatauksia.
+
+1. Valitse **Muut ei kuule mua**. Chat näyttää mikrofoniohjeen KB-003. **Ohje auttoi** tyhjentää keskustelun luomatta pyyntöä.
+2. Kokeile kirjoitusvirhettä **Tulostn ei toimi** ja valitse **Ei auttanut**. Korjaa kuvaus ja lisää vaikutus sekä kokeillut vaiheet. Vahvista esimerkkipyyntö.
+3. Vaihda näkymään **IT-tuki**. Valitse luomasi pyyntö, vaihda tilaksi **Ratkaistu**, kirjaa ratkaisu ja tallenna. Palaa **Käyttäjä**-näkymään lukemaan vastaus.
+4. Kokeile myös suoraa polkua **Tee tukipyyntö**. Kirjoita ongelmaksi ”VPN ei yhdistä”. Selain ehdottaa ohjetta jo kirjoittaessa.
+
+### Ohjattu harjoitus IT-tuen näkymässä
 
 1. Ota etäyhteyspyyntö #1048 työn alle. Tarkista vaikutus, jo kokeillut vaiheet ja laite LT-014.
 2. Valitse **Täytä malliratkaisu**. Vertaa tuen omaa muistiinpanoa käyttäjälle näkyvään ratkaisuun. Muokkaa tekstiä ja tallenna.
 3. Tarkista tapahtumat ja ratkaistujen määrä. Avaa **Laitteet** ja katso, mitä muita pyyntöjä samaan laitteeseen liittyy.
 
 Esittelyssä on yhdeksän pyyntöä ja kuusi laitetta kuvitteellisesta yrityksestä. Käytä vain keksittyjä tietoja. Sivun päivitys palauttaa lähtötilanteen. Käyttöliittymä on yhteinen paikallisen hallintapaneelin kanssa. GitHub Pages -versio simuloi tallennuksen selaimessa. Kirjautumista, tietokantaa ja tekoälyhakua voi kokeilla paikallisesti.
+
+## Miten ohje löytyy ja mitä tallentuu?
+
+| Vaihe | Paikallisen sovelluksen toiminta |
+| --- | --- |
+| Ongelma-kenttään kirjoittaminen | Selain näyttää enintään kaksi sopivaa perusohjetta. Ehdotuksia varten ei lähetetä näppäilyjä palvelimelle. |
+| Viestin lähetys | Palvelin saa ensin tekstin peittotarkistukseen. Selain pyytää tarkistamaan muutetun tekstin. Haku saa enintään kahdeksan viimeistä käyttäjäviestiä. Näkyvä keskustelu voi olla pidempi. |
+| Ohjehaku | Avainsanat ja tarkistetut puhekieliset muodot haetaan ensin. Jos ne eivät riitä, paikallinen Ollama voi arvioida uusimman peitetyn kysymyksen ja yhden ohjeen yhteensopivuutta. Käyttäjä näkee valmiin ohjeen lähdetunnuksineen. |
+| Luonnos | Ensimmäinen viesti ehdotetaan ongelmaksi tyhjään kenttään. **Tarkista luonnos** voi poimia esimerkiksi ilmaukset ”Vaikutus: tiimi” ja ”Kokeilin testisivua”. Tarkista tiedot ennen hyväksymistä. |
+| Ratkaisu itse | **Ongelma ratkesi** tyhjentää keskustelun ja luonnoksen vahvistuksen jälkeen. Tukipyyntöä ei synny. |
+| Tuen apu | **Tarvitsen tukea** siirtää suoraan lomakkeelle. Vahvistus tallentaa kuvauksen, vaikutuksen ja kokeillut vaiheet sekä pyynnön tunnisteen, omistajan, ajan, tilan ja prioriteetin. Keskustelusta ei tallenneta erillistä kopiota. |
+| Seuranta | **Omat pyynnöt** näyttää oman pyynnön tilan ja kirjauksen ratkaisusta. Tukitiimillä on lisäksi sisäiset merkinnät. |
+
+Julkinen esittely käyttää vain selaimen muistia ja 18 kuvitteellista perusohjetta. Roolin vaihto on harjoitus. Yrityksen käyttöliittymä edellyttää kirjautumista ja erillistä käyttöönottoa. Esittelyyn ei kuulu yrityksen ohjeita tai oikeita tukipyyntöjä.
+
+### Ohjeiden kehittäminen
+
+Malli ei kouluttaudu viesteillä. Ylläpitäjä voi yleistää tarkistetun ratkaisun ohjepankkiin. Lisää yleiset sanamuodot ja kirjoitusvirheet vain keksittyinä esimerkkeinä tiedoston `support.py` sanastoihin ja testaa myös väärät osumat. Päivitä julkiset perusohjeet komennolla `.venv/bin/python demo_catalog.py`. Vienti käyttää lähdekoodin vakioita. Älä lisää vakioihin organisaation omia tietoja.
+
+Versiosta 0.6.0 päivitettäessä pysäytä sovellus, ota varmuuskopio, päivitä tiedostot ja suorita `uv sync --locked` sekä `.venv/bin/python app.py`. Säilytä tarvittavat lisäosat. Uusia mallilatauksia tai kantamuunnosta ei tarvita.
 
 ## Hallintapaneeli 0.6.0
 
@@ -155,7 +182,7 @@ flowchart TD
     B -->|Vahvistettu tallennus| H[(SQLite)]
 ```
 
-- **Nopea haku.** 18 ohjetta kattavat muun muassa laitteita, VPN:n, verkkoyhteydet, sähköpostin ja tietojenkalastelun. Tunnistetut ilmaukset toimivat ilman Ollamaa. Muutamat jatkovastaukset hyödyntävät kahdeksan viimeisen käyttäjäviestin avainsanaosumia.
+- **Nopea haku.** 18 ohjetta kattavat muun muassa laitteita, VPN:n, verkkoyhteydet, sähköpostin ja tietojenkalastelun. Tunnistetut ilmaukset toimivat ilman Ollamaa. Viimeisiä viestejä käytetään toiston tunnistamiseen.
 - **Semanttinen haku.** Käynnistä halutessasi paikallinen Ollama osoitteessa 127.0.0.1 portissa 11434. Tarkista komennolla `ollama list`, että mallit `qwen3-embedding:0.6b` ja `qwen2.5:3b` ovat asennettuina. Sovellus ei lataa malleja verkosta.
 - **Muistinkäyttö.** Ohjevektorit jäävät prosessin muistiin. Mallikutsut ajetaan peräkkäin. Vektorointi käsittelee enintään 18 uutta ohjetta erässä. Välierän jälkeen malli pidetään valmiina enintään 15 sekuntia. Viimeisen erän ja luokittelun jälkeen pyydetään muistin vapautusta. Ensihaku voi kestää kymmeniä sekunteja. Avainsanahaku ja lomake toimivat myös mallin ollessa varattu.
 - **Tietovirta.** Mallille välitetään tarvittaessa nykyinen kysymys ja ohjeaineisto. Tallennettuja pyyntöjä ei käytetä hakuaineistona. Keskustelua ei tallenneta tietokantaan. Ensimmäinen viesti kopioidaan muokattavaksi ongelmakuvaukseksi.

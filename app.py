@@ -80,6 +80,13 @@ def chat(db, history):
     matches = support.search(db, query)
     followup = not matches and query.lower().strip(" .!?") in {
         "ei auttanut",
+        "ei auta",
+        "ei pelitä",
+        "ei auttanu",
+        "ei toimi vieläkää",
+        "ei vieläkään toimi",
+        "ei toimi",
+        "tein jo",
         "kokeilin jo",
         "ei vieläkään",
         "ei toimi vieläkään",
@@ -87,7 +94,7 @@ def chat(db, history):
         "mitä seuraavaksi",
         "ei toimi edelleen",
     }
-    if followup or any(
+    if (followup and len(history) > 1) or any(
         query.casefold().strip(" .!?") == prev.casefold().strip(" .!?")
         for prev in history[:-1]
     ):
@@ -119,6 +126,7 @@ def chat(db, history):
         ranked = rank(rows, query)
         if (
             not ranked
+            or any(not math.isfinite(score) for score, _ in ranked)
             or ranked[0][0] < 0.50
             or (len(ranked) > 1 and ranked[0][0] - ranked[1][0] < 0.10)
         ):
@@ -134,6 +142,7 @@ def chat(db, history):
                 "type": "object",
                 "properties": {"relevant": {"type": "boolean"}},
                 "required": ["relevant"],
+                "additionalProperties": False,
             },
             options=dict(temperature=0, num_ctx=2048, num_predict=24),
             messages=[
@@ -148,7 +157,12 @@ def chat(db, history):
                 dict(role="user", content=query),
             ],
         )
-        if json.loads(result["message"]["content"]).get("relevant") is True:
+        decision = json.loads(result["message"]["content"])
+        if (
+            isinstance(decision, dict)
+            and set(decision) == {"relevant"}
+            and decision["relevant"] is True
+        ):
             return dict(
                 answer="Tämä ohje saattaa auttaa. Vastaako se tilannettasi?",
                 sources=[(key, title, solution)],
@@ -165,7 +179,7 @@ def chat(db, history):
     ):
         return dict(
             answer="Ollama ei vastannut oikein. Avainsanahaku toimii edelleen. "
-            "Tarkista paikallinen palvelu ja mallit.",
+            "Voit tehdä tukipyynnön suoraan.",
             sources=[],
         )
     finally:
@@ -204,6 +218,8 @@ def process(db, path, data, owner=None, scope=None):
 
 
 ASSETS = {
+    "/catalog.js": ("docs/catalog.js", "text/javascript"),
+    "/suggest.js": ("docs/suggest.js", "text/javascript"),
     "/desk.js": ("docs/desk.js", "text/javascript"),
     "/desk.css": ("docs/desk.css", "text/css"),
     "/": ("index.html", "text/html"),

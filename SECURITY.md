@@ -1,4 +1,14 @@
-# Tietoturva 0.6.0
+# Tietoturva 0.7.0
+
+## Ohjehaku ja tiedon minimointi
+
+Vain julkiset perusohjeet ja sanastot sisältyvät selaimen luetteloon. Esittelyn roolit ovat vapaasti vaihdettavia. Esittelyn kaikki tekstit, myös harjoituksen sisäiset merkinnät, ovat kokeilijan luettavissa. Lomakkeella on rajallinen tunnistesuodatin. Älä syötä oikeaa aineistoa. Pidä organisaation palvelu ja julkinen esittely erillään.
+
+Ollama saa semanttisessa haussa ohjetekstejä ja viimeisimmän peittokäsitellyn kysymyksen. Mallilla ei ole työkaluja, istuntotunnusta tai tietokantayhteyttä. Sovellus tarkistaa hakupisteet ja kahden parhaan osuman eron. Se hyväksyy vain yhden totuusarvokentän sisältävän luokittelun ja hakee näytettävän tekstin ohjepankista. Lämpötila 0 ei osoita vastauksen oikeellisuutta. Osuma voi silti olla väärä tai ohje vanhentunut. Rajaa ohjeet sellaisiin, jotka kaikki kirjautuneet saavat nähdä. Tarkista lähteet ennen hyväksyntää.
+
+Keskustelua ei käytetä automaattiseen oppimiseen. Palvelin käsittelee alkuperäistä viestiä peittotarkistuksessa. Sovelluksen tapahtumalokiin voi jäädä tunnus, aika, toiminto ja pyyntönumero. Vahvistetut tiedot jäävät kantaan ja varmuuskopioihin. Keskustelun tyhjentäminen ei poista tallennettua pyyntöä. Tarkista erikseen käänteisen välityspalvelimen, selaimen ja mallipalvelun lokiasetukset. Estä pyyntöjen sisältöjen lokitus.
+
+Julkaisussa käytetään GitHubin osoitteen piilottavaa noreply-tunnistetta. Älä julkaise henkilökohtaisia sähköpostiosoitteita, ansioluetteloita tai paikallisia aineistoja. Tarkista julkaistavien tiedostojen sisältö sekä Gitin tekijä- ja tallentajatiedot ennen vientiä.
 
 ## Julkinen esittely ja tukitiimin tiedot
 

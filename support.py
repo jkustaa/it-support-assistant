@@ -57,26 +57,63 @@ def initialize(db):
         db.executemany("INSERT OR IGNORE INTO articles VALUES (?, ?, ?, ?)", ARTICLES)
 
 
+ALIASES = {
+    "näytön": "näyttö",
+    "monitorista": "monitori",
+    "ruutu": "näyttö",
+    "tulostettua": "tulostus",
+    "tulostimella": "tulostin",
+    "mikrofonin": "mikrofoni",
+    "langattomaan": "wlan",
+    "langattoman": "wlan",
+    "wifin": "wifi",
+    "sähköpostiin": "sähköposti",
+    "kameran": "kamera",
+    "tulostn": "tulostin",
+    "tulostimesta": "tulostin",
+    "printterillä": "printteri",
+    "mikrofni": "mikrofoni",
+    "mikrofooni": "mikrofoni",
+    "mikin": "mikki",
+    "mikkiä": "mikki",
+    "kameraa": "kamera",
+    "kaamera": "kamera",
+    "kamerra": "kamera",
+    "webbikamera": "kamera",
+    "näytöstä": "näyttö",
+    "naytto": "näyttö",
+    "näyttöni": "näyttö",
+    "wifii": "wifi",
+    "wifissä": "wifi",
+    "langatonta": "wlan",
+    "sähköpostiini": "sähköposti",
+    "sähköpostitili": "sähköposti",
+    "sahkoposti": "sähköposti",
+    "outlookki": "outlook",
+    "jumii": "jumittaa",
+    "kuulokkeissa": "kuulokkeet",
+    "vpnää": "vpn",
+}
+PHRASES = {
+    "wi-fi": "wifi",
+    "ei kuule mua": "mikrofoni",
+    "ei kuule minua": "mikrofoni",
+    "eivät kuule minua": "mikrofoni",
+    "en pääse kirjautumaan": "kirjautuminen",
+    "en pääse sisään": "kirjautuminen",
+    "en saa tulostettua": "tulostus",
+    "ei kuulu mun ääni": "mikrofoni",
+}
+
+
 def search(db, issue):
     words = set(re.findall(r"\w+", issue.casefold()))
-    aliases = {
-        "näytön": "näyttö",
-        "monitorista": "monitori",
-        "ruutu": "näyttö",
-        "tulostettua": "tulostus",
-        "tulostimella": "tulostin",
-        "mikrofonin": "mikrofoni",
-        "langattomaan": "wlan",
-        "langattoman": "wlan",
-        "wifin": "wifi",
-        "sähköpostiin": "sähköposti",
-        "kameran": "kamera",
-    }
-    words.update(aliases[w] for w in list(words) if w in aliases)
-    if "wi-fi" in issue.casefold():
-        words.add("wifi")
-    if "eivät kuule minua" in issue.casefold():
-        words.add("mikrofoni")
+    words.update(ALIASES[w] for w in list(words) if w in ALIASES)
+    words.update(
+        term
+        for phrase, term in PHRASES.items()
+        if phrase in " ".join(issue.casefold().split())
+    )
     rows = library.rows(db)
     return [
         (key, title, solution)

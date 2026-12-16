@@ -24,3 +24,5 @@
 docs/*
 !docs/desk.js
 !docs/desk.css
+!docs/catalog.js
+!docs/suggest.js

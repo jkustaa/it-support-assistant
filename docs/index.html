@@ -12,9 +12,11 @@
       name="description"
       content="Kokeile suomenkielisen IT-tuen työjonoa, laitehallintaa ja tukipyynnön ratkaisua kuvitteellisella aineistolla."
     />
-    <title>IT Support Assistant · Kokeile tukihenkilön työpöytää</title>
+    <title>IT Support Assistant · Kokeile käyttäjänä ja tukihenkilönä</title>
     <link rel="stylesheet" href="demo.css" />
     <script defer src="desk.js"></script>
+    <script defer src="catalog.js"></script>
+    <script defer src="suggest.js"></script>
     <script defer src="demo.js"></script>
   </head>
   <body>
@@ -49,13 +51,98 @@
         Kuvitteellinen yritys · Muutokset säilyvät vain tällä sivulla. Käytä
         keksittyjä tietoja.
       </div>
-      <div id="workspace"></div>
+      <nav aria-label="Kokeile eri rooleja">
+        <button id="user" aria-pressed="true">Käyttäjä</button
+        ><button id="staff" aria-pressed="false">IT-tuki</button>
+      </nav>
+      <section id="self">
+        <div class="intro">
+          <small>KIDEPOLKU OY · OMA IT-TUKI</small>
+          <h1>Mikä ei toimi?</h1>
+          <p>
+            Kokeile chatia tai tee tukipyyntö suoraan. Voit vaihtaa IT-tuen
+            näkymään ja ratkaista oman pyyntösi.
+          </p>
+        </div>
+        <div class="columns">
+          <article>
+            <h2>Ohjehaku</h2>
+            <p>
+              Chat etsii vastauksia 18 valmiista ohjeesta ilman kielimallia. Älä
+              kirjoita henkilötietoja tai salasanoja.
+            </p>
+            <div id="examples">
+              <button>Muut ei kuule mua</button><button>Tulostn ei toimi</button
+              ><button>VPN ei yhdistä</button>
+            </div>
+            <div id="answer" role="log"></div>
+            <form id="ask" autocomplete="off">
+              <label for="message">Kuvaile ongelmaa</label>
+              <div class="send">
+                <input
+                  id="message"
+                  maxlength="600"
+                  required
+                  placeholder="Esim. kamera ei näy Teamsissa"
+                /><button class="primary">Lähetä</button>
+              </div>
+            </form>
+            <div id="choices" hidden>
+              <button id="ok">Ohje auttoi</button
+              ><button id="help">Ei auttanut</button>
+            </div>
+            <button id="direct">Tee tukipyyntö</button
+            ><button id="clear" hidden>Uusi keskustelu</button>
+          </article>
+          <article>
+            <div id="request">
+              <h2>Omat pyynnöt</h2>
+              <div id="own"></div>
+            </div>
+            <form id="draft" autocomplete="off" hidden>
+              <h2>Tarkista luonnos</h2>
+              <p>
+                Vain alla olevat tiedot näkyvät esittelyn työjonossa.
+                Keskustelua ei liitetä mukaan.
+              </p>
+              <label
+                >Ongelma<textarea
+                  id="issue"
+                  maxlength="600"
+                  required
+                ></textarea>
+              </label>
+              <div role="status" id="suggestion" hidden></div>
+              <label
+                >Vaikutus työhön<textarea
+                  id="impact"
+                  maxlength="600"
+                  required
+                  placeholder="Mitä et pääse tekemään?"
+                ></textarea>
+              </label>
+              <label
+                >Kokeillut ratkaisut<textarea
+                  id="tried"
+                  maxlength="600"
+                  required
+                  placeholder="Kerro vain tekemäsi vaiheet."
+                ></textarea>
+              </label>
+              <button class="primary">Vahvista ja luo esimerkkipyyntö</button
+              ><button type="button" id="cancel">Hylkää luonnos</button>
+            </form>
+            <div role="status" id="notice"></div>
+          </article>
+        </div>
+      </section>
+      <div id="workspace" hidden></div>
       <noscript
         >Esittely tarvitsee JavaScriptin. Selaimesi ei suorita sitä.</noscript
       >
     </main>
     <footer>
-      IT Support Assistant 0.6.0 · Selainharjoitus ilman palvelinta tai
+      IT Support Assistant 0.7.0 · Selainharjoitus ilman palvelinta tai
       kielimallia.
       <a
         href="https://github.com/jkustaa/it-support-assistant/blob/main/SECURITY.md"

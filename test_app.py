@@ -13,6 +13,34 @@ class WebTests(unittest.TestCase):
         support.initialize(self.db)
         app.INDEX.clear()
 
+    @patch("app.ollama")
+    def test_reviewed_language_and_no_writes(self, model):
+        before = self.db.total_changes
+        for query, key in [
+            ("Muut ei kuule mua", "KB-003"),
+            ("Tulostn ei toimi", "KB-001"),
+            ("Kamerra pimeenä", "KB-007"),
+            ("En pääse kirjautumaan", "KB-011"),
+        ]:
+            result = app.process(self.db, "/chat", dict(history=[query]))
+            self.assertEqual(result["sources"][0][0], key)
+            self.assertTrue(app.chat(self.db, [query, "Ei auttanu"])["handoff"])
+        app.process(
+            self.db, "/assist", dict(issue="kamera", history=["Kokeilin testipuhelua"])
+        )
+        model.assert_not_called()
+        self.assertEqual(self.db.total_changes, before)
+
+    @patch("app.ollama")
+    def test_reject_extra_model_output(self, model):
+        model.side_effect = [
+            {"embeddings": [[1, 0]] + [[0, 1]] * 17 + [[1, 0]]},
+            {"message": {"content": '{"relevant":true,"answer":"unapproved"}'}},
+        ]
+        result = app.chat(self.db, ["Paperille ei tule mitään"])
+        self.assertFalse(result["sources"])
+        self.assertNotIn("unapproved", str(result))
+
     def test_confirmation(self):
         data = dict(issue="Testi", impact="Yksi", attempted="Ei vielä")
         for value in (False, None, "true", 1):

@@ -1,0 +1,180 @@
+"""End-to-end tests with isolated browser contexts and a temporary SQLCipher store."""
+
+import secrets
+import threading
+import unittest
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from wsgiref.simple_server import make_server, WSGIRequestHandler
+
+from playwright.sync_api import sync_playwright, expect
+import app
+import identity
+import support
+import vault
+
+
+class Quiet(WSGIRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def demo(env, start):
+    name = env["PATH_INFO"].removeprefix("/") or "index.html"
+    if name not in {
+        "index.html",
+        "desk.css",
+        "demo.css",
+        "desk.js",
+        "demo.js",
+        "catalog.js",
+        "suggest.js",
+    }:
+        start("404 Not Found", [])
+        return [b""]
+    mime = "text/" + name.split(".")[-1].replace("js", "javascript")
+    start("200 OK", [("Content-Type", mime + "; charset=utf-8")])
+    return [(Path(__file__).parent / "docs" / name).read_bytes()]
+
+
+class BrowserChecks(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        engine = sync_playwright().start()
+        cls.addClassCleanup(engine.stop)
+        cls.browser = engine.chromium.launch(channel="chrome")
+        cls.addClassCleanup(cls.browser.close)
+
+    def visit(self, local=False, width=1200):
+        server = make_server("127.0.0.1", 0, demo, handler_class=Quiet)
+        self.addCleanup(server.server_close)
+        host = f"127.0.0.1:{server.server_port}"
+        if local:
+            self.enterContext(patch.object(app, "HOST", host))
+            server.set_app(app.Application())
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.shutdown)
+        p = self.browser.new_page(viewport=dict(width=width, height=820))
+        self.addCleanup(p.close)
+        p.set_default_timeout(5000)
+        errors = []
+        self.addCleanup(self.assertEqual, errors, [])
+        p.on("pageerror", lambda e: errors.append(str(e)))
+        origin = "http://" + host
+
+        def guard(route):
+            request = route.request
+            if not request.url.startswith(origin + "/") or (
+                not local
+                and request.resource_type not in {"document", "stylesheet", "script"}
+            ):
+                errors.append(request.resource_type)
+                route.abort()
+            else:
+                route.continue_()
+
+        p.route("**/*", guard)
+        p.goto(origin)
+        self.click = lambda name: p.get_by_role("button", name=name, exact=True).click()
+        return p
+
+    def test_direct_draft_suggests_without_sending(self):
+        p = self.visit()
+        self.click("Tee tukipyyntö")
+        p.locator("#issue").fill("Muut ei kuule mua")
+        expect(p.locator("#suggestion")).to_contain_text("KB-003")
+        p.locator("#issue").fill("Kahvi")
+        expect(p.locator("#suggestion")).to_be_hidden()
+        self.click("IT-tuki")
+        expect(p.get_by_role("button", name="Avoimet 6")).to_be_visible()
+
+    def test_mobile_self_service(self):
+        p = self.visit(width=375)
+        self.click("Muut ei kuule mua")
+        expect(p.get_by_role("log")).to_contain_text("KB-003")
+        self.assertTrue(
+            p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        )
+        self.click("Ohje auttoi")
+        expect(p.get_by_role("log")).not_to_contain_text("Muut ei kuule mua")
+        self.click("IT-tuki")
+        expect(p.get_by_role("button", name="Avoimet 6")).to_be_visible()
+
+    def test_user_to_staff_and_back(self):
+        p = self.visit()
+        self.click("Tulostn ei toimi")
+        expect(p.get_by_role("log")).to_contain_text("KB-001")
+        self.click("Ei auttanut")
+        expect(p.locator("#issue")).to_have_value("Tulostn ei toimi")
+        p.locator("#issue").fill("Tulostus pysähtyi")
+        p.locator("#impact").fill("Lähetys odottaa")
+        p.locator("#tried").fill("Testisivu")
+        self.click("Vahvista ja luo esimerkkipyyntö")
+        expect(p.locator("#own")).to_contain_text("#1049")
+        self.click("IT-tuki")
+        expect(p.get_by_role("heading", name="Tulostus pysähtyi")).to_be_visible()
+        p.get_by_role("combobox", name="Tila", exact=True).select_option("Ratkaistu")
+        p.get_by_label("Sisäinen muistiinpano").fill("Sisäinen testimerkintä")
+        p.get_by_label("Ratkaisu käyttäjälle").fill("Jono vapautettiin")
+        self.click("Tallenna muutokset")
+        self.click("Käyttäjä")
+        expect(p.locator("#own")).to_contain_text("Jono vapautettiin")
+        expect(p.locator("#own")).not_to_contain_text("Sisäinen testimerkintä")
+        p.reload()
+        expect(p.locator("#own")).not_to_contain_text("#1049")
+
+    def test_miss_and_privacy(self):
+        p = self.visit()
+        for message in ["token: demo", "<b>tuntematon</b>", "kahvinkeitin"]:
+            p.locator("#message").fill(message)
+            self.click("Lähetä")
+        expect(p.locator("#answer b")).to_have_count(0)
+        expect(p.locator("#answer")).not_to_contain_text("token:")
+        expect(p.locator("#issue")).to_have_value("<b>tuntematon</b>")
+        self.click("IT-tuki")
+        expect(p.get_by_role("button", name="Avoimet 6")).to_be_visible()
+
+    def test_local_requester(self):
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.object(vault, "KEY", folder / "key"))
+        self.enterContext(patch.object(vault, "DATABASE", folder / "test.db"))
+        self.enterContext(patch.object(app, "ollama", side_effect=AssertionError))
+        vault.create_key()
+        password = secrets.token_urlsafe(24)
+        with closing(vault.connect(create=True)) as db:
+            support.initialize(db)
+            identity.create(db, "demo", "requester", password, reset=False)
+        p = self.visit(local=True)
+        p.get_by_label("Käyttäjätunnus").fill("demo")
+        p.get_by_label("Salasana", exact=True).fill(password)
+        self.click("Kirjaudu")
+        p.get_by_label("Viesti", exact=True).fill("Muut ei kuule mua")
+        self.click("Lähetä")
+        expect(p.locator("#log")).to_contain_text("KB-003")
+        p.once("dialog", lambda d: d.accept())
+        self.click("Ongelma ratkesi")
+        expect(p.locator("#issue")).to_have_value("")
+        self.click("Tulostin ei tulosta")
+        self.click("Tarvitsen tukea")
+        p.locator("#impact").fill("Lähetys odottaa")
+        p.locator("#attempted").fill("Testisivu")
+        self.click("Tarkista luonnos")
+        self.click("Käytä ehdotusta")
+        with p.expect_event("dialog"):
+            p.once("dialog", lambda d: d.dismiss())
+            self.click("Tallenna tukipyyntö")
+        with closing(vault.connect()) as db:
+            self.assertEqual(
+                db.execute("SELECT COUNT(*) FROM tickets").fetchone()[0], 0
+            )
+        p.once("dialog", lambda d: d.accept())
+        self.click("Tallenna tukipyyntö")
+        expect(p.locator("#result")).to_contain_text("#1")
+        self.click("Omat pyynnöt")
+        expect(p.locator("#items")).to_contain_text("Tulostin ei tulosta")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -88,3 +88,150 @@ footer a {
     width: 26px;
   }
 }
+[hidden] {
+  display: none !important;
+}
+nav,
+#self {
+  margin-bottom: 18px;
+}
+nav button,
+#self button,
+#self input,
+#self textarea {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #b7c8da;
+  border-radius: 10px;
+  padding: 11px 14px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+nav button,
+#self button {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 4px 6px 4px 0;
+}
+nav button[aria-pressed="true"],
+#self button.primary {
+  background: #1457b9;
+  color: white;
+  border-color: #1457b9;
+}
+nav button:hover,
+#self button:hover {
+  box-shadow: 0 0 0 2px #71aaff;
+}
+.intro {
+  background: linear-gradient(115deg, #113961, #10525b);
+  color: white;
+  padding: 25px 28px;
+  border-radius: 16px;
+}
+.intro small {
+  color: #8cebd9;
+  letter-spacing: 1.6px;
+  font-weight: 650;
+}
+#self h1 {
+  font-size: clamp(26px, 3vw, 36px);
+  margin: 7px 0;
+}
+#self h2 {
+  margin: 0 0 8px;
+  font-size: 21px;
+}
+#self p {
+  margin: 6px 0 14px;
+  overflow-wrap: anywhere;
+}
+.intro p {
+  max-width: 680px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 18px;
+  margin-top: 18px;
+}
+#self article {
+  background: white;
+  border: 1px solid #dbe3eb;
+  border-radius: 16px;
+  padding: 24px;
+  min-width: 0;
+}
+#self label {
+  display: block;
+  font-weight: 600;
+  margin: 16px 0 5px;
+}
+#self input,
+#self textarea {
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+  font-size: 16px;
+}
+#self textarea {
+  display: block;
+  margin-top: 5px;
+  min-height: 80px;
+  resize: vertical;
+}
+.send {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+#answer p,
+#own section,
+#notice:not(:empty) {
+  padding: 14px;
+  background: #edf5fd;
+  border-radius: 12px;
+  margin: 14px 0;
+}
+#answer p.mine {
+  margin-left: 12%;
+  background: #e2f5ee;
+}
+#own section,
+#answer p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+#self #help {
+  color: #144fa1;
+}
+#self #direct {
+  border-color: transparent;
+  text-decoration: underline;
+  color: #144fa1;
+}
+@media (max-width: 760px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+  #self article,
+  .intro {
+    padding: 16px;
+  }
+  .send {
+    flex-wrap: wrap;
+  }
+}
+
+#suggestion {
+  background: #e5f5ee;
+  color: #124e45;
+  padding: 14px;
+  border-left: 4px solid #1e806e;
+  border-radius: 6px;
+  margin: 12px 0;
+  font-size: 14px;
+}

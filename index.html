@@ -7,6 +7,8 @@
   <title>IT-tuki | Tukityöpöytä</title>
   <link rel="stylesheet" href="/style.css" />
   <script defer src="/desk.js"></script>
+  <script defer src="/catalog.js"></script>
+  <script defer src="/suggest.js"></script>
   <script defer src="/ui.js"></script>
   <header>
     <svg
@@ -88,7 +90,7 @@
     ><button id="passwordButton">Vaihda salasana</button
     ><button id="lock">Kirjaudu ulos</button>
   </nav>
-  <div id="panel" hidden>
+  <div id="deskPanel" hidden>
     <button id="closeDesk">Palaa työtilaan</button>
     <div id="workspace"></div>
   </div>
@@ -142,6 +144,10 @@
           ><button>Mikrofoni ei toimi</button>
         </div>
       </div>
+      <div class="row" id="feedback" hidden>
+        <button id="solvedChat">Ongelma ratkesi</button
+        ><button id="handoffChat">Tarvitsen tukea</button>
+      </div>
       <div role="status" id="busy"></div>
       <form id="chatForm">
         <footer>
@@ -156,7 +162,10 @@
           ><button class="primary" id="send">Lähetä</button>
         </footer>
       </form>
-      <small>Käytä vain keksittyjä tietoja. Älä kirjoita salasanoja.</small>
+      <small
+        >Älä kirjoita salasanoja. Keskustelua ei tallenneta rekisteriin. Tuki
+        näkee vain vahvistamasi lomakkeen ja pyyntöön liittyvät tiedot.</small
+      >
     </article>
     <aside>
       <h2 id="heading">Tukipyyntöluonnos</h2>
@@ -174,6 +183,7 @@
             placeholder="Mikä ei toimi?"
           ></textarea>
         </label>
+        <div role="status" id="suggestion" hidden></div>
         <label
           >Vaikutus<textarea
             id="impact"

@@ -15,3 +15,11 @@ access.key
 *.pem
 .backups/
 *.kms
+
+# Personal documents never belong in the repository.
+*.[pP][dD][fF]
+*.[dD][oO][cC]*
+*.[oO][dD][tT]
+[Cc][Vv].*
+*[Aa]nsioluettelo*
+*[Rr]esume.*
