@@ -2,9 +2,11 @@
 
 Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tukipyynnön suoraan. Tukihenkilö käsittelee pyynnöt ja seuraa ratkaisuaikoja. Ylläpitäjä tarkistaa yhteiseen hakuun päätyvät ohjeet.
 
-**0.8.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
+**0.9.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
 
 ## Kokeile IT-tukea käyttäjänä ja tukihenkilönä
+
+[Arkkitehtuuri, tekniset valinnat ja lähteet](ARKKITEHTUURI.md) · [106 kysymyksen arviointi](TESTAUS.md)
 
 **[Avaa esittely selaimessa](https://jkustaa.github.io/it-support-assistant/)** · Ei asennusta, kirjautumista tai mallilatauksia.
 
@@ -13,7 +15,16 @@ Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tuki
 3. Vaihda näkymään **IT-tuki**. Valitse luomasi pyyntö, vaihda tilaksi **Ratkaistu**, kirjaa ratkaisu ja tallenna. Palaa **Käyttäjä**-näkymään lukemaan vastaus.
 4. Kokeile myös suoraa polkua **Tee tukipyyntö**. Kirjoita ongelmaksi ”VPN ei yhdistä”. Selain ehdottaa ohjetta jo kirjoittaessa.
 
-### Kokeile uutta palautetta ja häiriöiden tunnistamista
+### Uutta versiossa 0.9.0
+
+- Kirjoita **Ääni ei toimi** ja valitse **Mikrofoni** tai **Kuulokkeet**. Myös kuvan, verkon ja kirjautumisen epäselviin aloituksiin voi saada yhden tarkentavan kysymyksen. Lomakkeelle voi siirtyä milloin tahansa.
+- Haku tunnistaa tavallisia suomen sijapäätteitä ja rajatusta sanastosta yhden puuttuvan kirjaimen tai kahden vierekkäisen kirjaimen vaihdon. Tunnistus ei muuta alkuperäistä syötettä.
+- Uudet ohjeet kattavat Teamsin, Microsoft 365:n aktivoinnin, Windows Updaten, Microsoft Entran, Intunen ja SharePointin. [Microsoftin lähteet](ARKKITEHTUURI.md#microsoft-ohjeiden-lähteet).
+- Avaa IT-tuen näkymässä **Häiriötiedotteen hallinta**. Valitse palvelu, vaihe ja kesto (1, 4 tai 8 tuntia). Vahvista julkaisu. **Päätä häiriö** poistaa tiedotteen näkyvistä. Sisäisessä palvelussa avoimet käyttäjänäkymät tarkistavat tilanteen minuutin välein. Esittelyssä tiedot koskevat omaa harjoitusta.
+
+Päivitys versiosta 0.8.0 onnistuu pysäyttämällä palvelu, ottamalla kopio komennolla `.venv/bin/python manage.py backup`, päivittämällä tiedostot ja suorittamalla `uv sync --locked` ja `.venv/bin/python app.py`. Säilytä tarvittavat lisäosat. Käynnistys lisää uudet perusohjeet ja tiedotetaulun automaattisesti. Mallit ja vanhat pyynnöt säilyvät.
+
+### Kokeile palautetta ja häiriöiden tunnistamista
 
 Aloita alusta ja valitse **VPN ei yhdistä**. Anna ohjeelle arvio **Kyllä** tai **Ei**. Valitse **Ei auttanut** ja luo esimerkkipyyntö. Avaa **IT-tuki**. Näet kokeilusi palautteen ja ehdotuksen verrata uutta pyyntöä etäyhteyspyyntöön #1048. Päivittäminen tyhjentää myös arviot.
 
@@ -45,7 +56,7 @@ Perusohjeet, paikalliset hakusanat ja tukipyynnöt toimivat edelleen. Jos sopiva
 | Ylläpitäjä | **Ohjepankki → Paikallinen sanasto** liittää yhden yleisen sanan valittuun ohjeeseen. Kokeile sanaa ”printterii” ja tulostusohjetta. Hakusanan voi poistaa. Sanasto vaikuttaa paikalliseen chatiin ja komentorivihakuun. Selaimessa kirjoittaessa näytetään vain julkisen sanaston ehdotuksia. |
 | Ylläpitäjä | **Hyväksytyt lisäohjeet** näyttää vanhenemispäivät. Tarkista sisältö ja lähde ennen uusimista. Voimassaolo alkaa päivityspäivästä ja päättyy ilmoitetun päivän alussa UTC-ajassa. Voit myös keskeyttää näkyvyyden heti. |
 
-**Päivitys versiosta 0.7.0.** Pysäytä sovellus, ota kopio komennolla `.venv/bin/python manage.py backup`, päivitä tiedostot ja suorita `uv sync --locked` ja `.venv/bin/python app.py`. Säilytä tarvittavat lisäosat. Ensikäynnistys lisää tilastot, sanaston ja ohjeiden voimassaolon. Aiemmat lisäohjeet saavat 180 päivää ensimmäisestä päivityksestä. Tarkista ne heti, jos ajantasaisuus on epävarma. Uusien lisäohjeiden oletus on 180 päivää. Julkaisuun sisältyvät 18 perusohjetta päivitetään koodin mukana.
+**Päivitys versiosta 0.7.0.** Pysäytä sovellus, ota kopio komennolla `.venv/bin/python manage.py backup`, päivitä tiedostot ja suorita `uv sync --locked` ja `.venv/bin/python app.py`. Säilytä tarvittavat lisäosat. Ensikäynnistys lisää tilastot, sanaston ja ohjeiden voimassaolon. Aiemmat lisäohjeet saavat 180 päivää ensimmäisestä päivityksestä. Tarkista ne heti, jos ajantasaisuus on epävarma. Uusien lisäohjeiden oletus on 180 päivää. Julkaisuun sisältyvät 24 perusohjetta päivitetään koodin mukana.
 
 Ratkaistujen tukipyyntöjen automaattinen poisto on oletuksena pois päältä. [Säilytysaika ja esikatselu](SECURITY.md#säilytysajat). [Hakulaadun mittaaminen](TESTAUS.md).
 
@@ -61,7 +72,7 @@ Ratkaistujen tukipyyntöjen automaattinen poisto on oletuksena pois päältä. [
 | Tuen apu | **Tarvitsen tukea** siirtää suoraan lomakkeelle. Vahvistus tallentaa kuvauksen, vaikutuksen ja kokeillut vaiheet sekä pyynnön tunnisteen, omistajan, ajan, tilan ja prioriteetin. Keskustelusta ei tallenneta erillistä kopiota. |
 | Seuranta | **Omat pyynnöt** näyttää oman pyynnön tilan ja kirjauksen ratkaisusta. Tukitiimillä on lisäksi sisäiset merkinnät. |
 
-Julkinen esittely käyttää vain selaimen muistia ja 18 kuvitteellista perusohjetta. Roolin vaihto on harjoitus. Yrityksen käyttöliittymä edellyttää kirjautumista ja erillistä käyttöönottoa. Esittelyyn ei kuulu yrityksen ohjeita tai oikeita tukipyyntöjä.
+Julkinen esittely käyttää vain selaimen muistia ja 24 kuvitteellista perusohjetta. Roolin vaihto on harjoitus. Yrityksen käyttöliittymä edellyttää kirjautumista ja erillistä käyttöönottoa. Esittelyyn ei kuulu yrityksen ohjeita tai oikeita tukipyyntöjä.
 
 ### Ohjeiden kehittäminen
 
@@ -210,7 +221,7 @@ flowchart TD
     B -->|Vahvistettu tallennus| H[(SQLite)]
 ```
 
-- **Nopea haku.** 18 ohjetta kattavat muun muassa laitteita, VPN:n, verkkoyhteydet, sähköpostin ja tietojenkalastelun. Tunnistetut ilmaukset toimivat ilman Ollamaa. Viimeisiä viestejä käytetään toiston tunnistamiseen.
+- **Nopea haku.** 24 ohjetta kattavat muun muassa laitteita, VPN:n, verkkoyhteydet, sähköpostin ja tietojenkalastelun. Tunnistetut ilmaukset toimivat ilman Ollamaa. Viimeisiä viestejä käytetään toiston tunnistamiseen.
 - **Semanttinen haku.** Käynnistä halutessasi paikallinen Ollama osoitteessa 127.0.0.1 portissa 11434. Tarkista komennolla `ollama list`, että mallit `qwen3-embedding:0.6b` ja `qwen2.5:3b` ovat asennettuina. Sovellus ei lataa malleja verkosta.
 - **Muistinkäyttö.** Ohjevektorit jäävät prosessin muistiin. Mallikutsut ajetaan peräkkäin. Vektorointi käsittelee enintään 18 uutta ohjetta erässä. Välierän jälkeen malli pidetään valmiina enintään 15 sekuntia. Viimeisen erän ja luokittelun jälkeen pyydetään muistin vapautusta. Ensihaku voi kestää kymmeniä sekunteja. Avainsanahaku ja lomake toimivat myös mallin ollessa varattu.
 - **Tietovirta.** Mallille välitetään tarvittaessa nykyinen kysymys ja ohjeaineisto. Tallennettuja pyyntöjä ei käytetä hakuaineistona. Keskustelua ei tallenneta tietokantaan. Ensimmäinen viesti kopioidaan muokattavaksi ongelmakuvaukseksi.

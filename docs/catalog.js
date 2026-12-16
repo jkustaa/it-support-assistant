@@ -1,4 +1,147 @@
 const catalog = {
+  "clarify": [
+    [
+      [
+        "ääni",
+        "äänet",
+        "ääniongelma",
+        "ääntä"
+      ],
+      "Kumpaan suuntaan ääni puuttuu?",
+      [
+        "Mikrofoni",
+        "Kuulokkeet"
+      ]
+    ],
+    [
+      [
+        "kuva",
+        "kuvaa",
+        "pimeä"
+      ],
+      "Mistä kuva puuttuu?",
+      [
+        "Kamera",
+        "Näyttö"
+      ]
+    ],
+    [
+      [
+        "verkko",
+        "netti",
+        "yhteys",
+        "yhteyttä"
+      ],
+      "Mikä yhteys ei toimi?",
+      [
+        "Wi-Fi",
+        "VPN"
+      ]
+    ],
+    [
+      [
+        "kirjautua",
+        "sisäänpääsy"
+      ],
+      "Mihin kirjautuminen pysähtyy?",
+      [
+        "Salasana",
+        "Authenticator",
+        "Entra"
+      ]
+    ]
+  ],
+  "services": [
+    "VPN",
+    "Wi-Fi",
+    "Teams",
+    "Outlook",
+    "SharePoint",
+    "OneDrive",
+    "Microsoft 365",
+    "Microsoft Entra",
+    "Intune",
+    "Tulostus"
+  ],
+  "phases": [
+    "Tutkitaan",
+    "Korjaus käynnissä",
+    "Seurannassa"
+  ],
+  "roots": {
+    "tulostime": "tulostin",
+    "tulostim": "tulostin",
+    "tulostusjono": "tulostus",
+    "näytö": "näyttö",
+    "kuulokkei": "kuulokkeet",
+    "kuulokkee": "kuulokkeet",
+    "näppäimistö": "näppäimistö",
+    "näppäimi": "näppäimet",
+    "hiire": "hiiri",
+    "käyttäjätili": "käyttäjätili",
+    "levytila": "levytila",
+    "vahvistuspyynnö": "vahvistuspyyntö",
+    "etäyhteyde": "etäyhteys",
+    "epäilyttävä": "epäilyttävä"
+  },
+  "endings": [
+    "n",
+    "a",
+    "ä",
+    "iä",
+    "in",
+    "an",
+    "en",
+    "tä",
+    "ta",
+    "t",
+    "ni",
+    "si",
+    "mme",
+    "nne",
+    "sta",
+    "stä",
+    "ssa",
+    "ssä",
+    "lla",
+    "llä",
+    "lta",
+    "ltä",
+    "lle",
+    "ksi",
+    "na",
+    "nä",
+    "aan",
+    "een",
+    "iin",
+    "ia",
+    "illä",
+    "illa",
+    "ista",
+    "istä",
+    "issa",
+    "issä",
+    "anne"
+  ],
+  "typos": [
+    "mikrofoni",
+    "kamera",
+    "näyttö",
+    "tulostin",
+    "tulostus",
+    "printteri",
+    "kuulokkeet",
+    "näppäimistö",
+    "verkkolevy",
+    "sähköposti",
+    "outlook",
+    "onedrive",
+    "teams",
+    "sharepoint",
+    "intune",
+    "windowsupdate",
+    "webkamera"
+  ],
   "articles": [
     [
       "KB-001",
@@ -107,6 +250,42 @@ const catalog = {
       "Näppäimistö kirjoittaa vääriä merkkejä",
       "näppäimistö näppäimistön näppäimet",
       "Tarkista aktiivinen näppäimistöasettelu sekä numero- ja vaihtolukko. Kokeile kirjoittaa tavallista tekstiä tyhjään asiakirjaan."
+    ],
+    [
+      "KB-019",
+      "Teams-kokoukseen liittyminen ei onnistu",
+      "teams teamskokous",
+      "Avaa kokous omasta Teams-kalenteristasi. Tarkista, että käytät kutsun saanutta työtiliä. Jos odotat aulassa, pyydä järjestäjää tarkistamaan osallistumisoikeus. Kerro tuelle virheilmoitus ilman kokouslinkkiä."
+    ],
+    [
+      "KB-020",
+      "Microsoft 365 -sovelluksen aktivointi",
+      "office aktivointi aktivointivirhe lisenssi microsoft365 m365",
+      "Tarkista Office-sovelluksen tilitiedoista, että käytät työtiliä. Jos lisenssiä ei löydy, kerro tuelle sovelluksen nimi ja virheilmoitus. Älä lähetä tuoteavainta."
+    ],
+    [
+      "KB-021",
+      "Windowsin päivitys ei valmistu",
+      "windowsupdate windows-päivitys",
+      "Tallenna työsi ja kytke laite virtalähteeseen. Tarkista Windows Updaten tila asetuksista. Jos järjestelmä pyytää uudelleenkäynnistystä, noudata työpaikan ohjetta. Ilmoita tuelle virhekoodi. Älä katkaise virtaa asennuksen aikana."
+    ],
+    [
+      "KB-022",
+      "Microsoft Entra estää pääsyn",
+      "entra aadsts53003 conditionalaccess",
+      "Tarkista, että olet valinnut oikean työtilin. Kirjaa sovellus, kellonaika ja virhekoodi. Pyydä IT-tukea tarkistamaan kirjautumistapahtuma ja käyttöehdot. Älä yritä ohittaa organisaation suojauskäytäntöä."
+    ],
+    [
+      "KB-023",
+      "Intune ja laitteen vaatimustenmukaisuus",
+      "intune yritysportaali vaatimustenmukaisuus",
+      "Tarkista verkkoyhteys. Valitse oma laite Yritysportaalissa ja tarkista sen tila. Noudata vain organisaation hyväksymiä ohjeita. Jos tila ei päivity, kerro tuelle ilmoituksen teksti. Älä poista työpaikan laitehallintaa."
+    ],
+    [
+      "KB-024",
+      "SharePoint-sivuston käyttöoikeus",
+      "sharepoint",
+      "Tarkista, että olet kirjautunut oikeaan organisaatioon. Avaa sivusto tutusta työpaikan aloitusnäkymästä. Jos käyttö estyy, pyydä sivuston omistajaa tarkistamaan oikeutesi. Älä tee tiedostosta julkista."
     ]
   ],
   "aliases": {
@@ -148,6 +327,19 @@ const catalog = {
     "vpnää": "vpn"
   },
   "phrases": {
+    "company portal": "intune",
+    "microsoft 365": "m365",
+    "ehdollinen käyttö": "entra",
+    "conditional access": "entra",
+    "windows update": "windowsupdate",
+    "en kuule": "kuulokkeet",
+    "eivät kuule": "mikrofoni",
+    "ei kuule mun": "mikrofoni",
+    "levyllä ole tilaa": "levytila",
+    "levy täynnä": "levytila",
+    "etäverkko": "vpn",
+    "tili lukossa": "lukittu",
+    "tunnus lukossa": "lukittu",
     "tallennuskapasiteetti on käytetty": "levytila",
     "en näe itseäni videopalaverissa": "kamera",
     "paperille ei tule": "tulostus",

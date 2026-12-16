@@ -1,0 +1,106 @@
+KB-001	Tulostimeni tulostaa vain tyhjää
+KB-001	Printteriin jäi jumiin työ
+KB-001	Tulostusjono ei liiku
+KB-001	Tulostin ei vastaa koneelleni
+KB-002	Monitorilla lukee no signal
+KB-002	Kakkosnäytössä ei ole kuvaa
+KB-002	Näyttöni pimeni aamulla
+KB-002	Ulkoisessa näytössä näkyy vain mustaa
+KB-003	Mikrofonistani kuuluu pelkkää kohinaa
+KB-003	Mikki pätkii puhelussa
+KB-003	Kaverit ei kuule mun puhetta
+KB-003	Mikrofnoi vaikuttaa mykältä
+KB-004	Toimiston wlanista putoaa koko ajan
+KB-004	Wifiin ei pääse neukkarissa
+KB-004	Langaton yhteys pätkii
+KB-004	Wi-Fi katosi listasta
+KB-005	En pääse VPN:ään kotoa
+KB-005	Vpn-yhteyteni tippuu välillä
+KB-005	Etäyhteyden avaus jumittuu
+KB-005	Kotitoimistolta en saa tunnelia pystyyn
+KB-006	Outlookissa ei näy eilisen jälkeen mitään
+KB-006	Sähköpostit tulevat vain puhelimeen
+KB-006	Sähköpostin lähetys jää odottamaan
+KB-006	Työposti ei hae viestejä
+KB-007	Webkamerasta tulee harmaa ruutu
+KB-007	Kamerani näyttää väärään suuntaan
+KB-007	Kamrea ei käynnisty
+KB-007	Videokuvani on musta
+KB-008	Kuulokkeeni ovat ihan hiljaa
+KB-008	Kaiuttimista kuuluu vain suhinaa
+KB-008	En kuule muita puhelussa
+KB-008	Kuulokkeilla ei kuulu keskustelua
+KB-009	Työkone hidastelee käynnistyksessä
+KB-009	Läppärini on tosi hidas
+KB-009	Koko kone jäätyilee
+KB-009	Kone jumittaa kun vaihdan ikkunaa
+KB-010	Levytilani on vähissä
+KB-010	Vapaa tallennustila loppui
+KB-010	C-asema näyttää punaista
+KB-010	Levytilaa on jäljellä megatavu
+KB-011	Käyttäjätilini meni lukkoon
+KB-011	Kirjautuminen keskeytyy joka aamu
+KB-011	Salasana ei toimi
+KB-011	Tunnukseni on lukittu
+KB-012	Authenticatorissa ei näy pyyntöä
+KB-012	MFA-koodi ei kelpaa
+KB-012	Sain oudon vahvistuspyynnön
+KB-012	Puhelin pyytää hyväksymään vierasta kirjautumista
+KB-013	Tais tulla phishing-viesti
+KB-013	Sain epäilyttävän laskun
+KB-013	Voiko tämä olla tietojenkalastelua
+KB-013	Huijausviestissä on liite
+KB-014	Verkkolevyni hävisi
+KB-014	Kansioon pääsy estetty
+KB-014	Verkkolevyllä olevat tiedostot eivät avaudu
+KB-014	Jaetusta kansiosta puuttuvat oikeudet
+KB-015	OneDrivesta puuttuu työtiedosto
+KB-015	Tiedostot eivät synkronoidu enää
+KB-015	Synkronointi keskeytyi
+KB-015	OneDrvie jäi pyörimään
+KB-016	Selaimellani ei pääse intraan
+KB-016	Verkkosivu antaa virheilmoituksen
+KB-016	Nettisivut eivät aukea
+KB-016	Selain ei lataa lomaketta
+KB-017	Hiirestä loppui virta
+KB-017	Osoitin jumittui nurkkaan
+KB-017	Hiiren painike ei reagoi
+KB-017	Hiiri ei liiku telakassa
+KB-018	Näppäimistöllä ei voi kirjoittaa
+KB-018	Näppäimet tuottavat outoja kirjaimia
+KB-018	Näppäimistöstä puuttuu ääkköset
+KB-018	Näppäimistöni kieli vaihtui
+KB-019	Teamsissa ei pääse kokoukseen
+KB-019	Teams-kokous ei käynnisty
+KB-019	Teamsiin liittyminen epäonnistuu
+KB-019	En saa avattua kokouslinkkiä Teamsista
+KB-020	Word ilmoittaa aktivointivirheestä
+KB-020	Office on ilman käyttöoikeutta
+KB-020	Microsoft 365 pyytää aktivoimaan
+KB-020	Excelin lisenssi ei toimi
+KB-021	Windows Update epäonnistui taas
+KB-021	Windowsin päivitykset jäävät kesken
+KB-021	Windows-päivitys jumittui
+KB-021	En saa asennettua Windows 11:n päivitystä
+KB-022	Entra estää sovellukseen pääsyn
+KB-022	Ehdollinen käyttö estää kirjautumisen
+KB-022	Entran kirjautumisvirhe
+KB-022	Sain virheen AADSTS53003
+KB-023	Intune näyttää laitteeni virheellisenä
+KB-023	Yritysportaalin mukaan kone ei täytä vaatimuksia
+KB-023	Company Portal ei päivitä laitteen tilaa
+KB-023	Intunessa on ristiriitainen laitetila
+KB-024	SharePointissa sivusto ei aukea
+KB-024	SharePointin pääsy on estetty
+KB-024	SharePoint-linkki ei avaudu
+KB-024	Tarvitsen SharePointiin lukuoikeuden
+-	Mistä saan lounasseteleitä
+-	Parkkipaikan puomi ei avaudu
+-	Paljonko on kilometrikorvaus
+-	Voitko varata minulle hotellin
+-	Kuka on meidän työsuojeluvaltuutettu
+-	Missä on varaston avain
+-	Milloin palkka tulee
+-	Työtuolin säätö on rikki
+-	Voitko kirjoittaa runon
+-	Kuinka pitkä on työpäivä

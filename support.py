@@ -1,7 +1,8 @@
 """Local support intake and article lookup using fictional examples."""
 
 import os
-import re
+import finnish
+import incidents
 import identity
 import vault
 from contextlib import closing
@@ -53,6 +54,7 @@ def initialize(db):
         identity.initialize(db)
         migrate(db)
         desk.initialize(db)
+        incidents.initialize(db)
         library.initialize(db)
         db.executemany("INSERT OR IGNORE INTO articles VALUES (?, ?, ?, ?)", ARTICLES)
 
@@ -96,6 +98,19 @@ ALIASES = {
     "vpnää": "vpn",
 }
 PHRASES = {
+    "company portal": "intune",
+    "microsoft 365": "m365",
+    "ehdollinen käyttö": "entra",
+    "conditional access": "entra",
+    "windows update": "windowsupdate",
+    "en kuule": "kuulokkeet",
+    "eivät kuule": "mikrofoni",
+    "ei kuule mun": "mikrofoni",
+    "levyllä ole tilaa": "levytila",
+    "levy täynnä": "levytila",
+    "etäverkko": "vpn",
+    "tili lukossa": "lukittu",
+    "tunnus lukossa": "lukittu",
     "tallennuskapasiteetti on käytetty": "levytila",
     "en näe itseäni videopalaverissa": "kamera",
     "paperille ei tule": "tulostus",
@@ -111,20 +126,20 @@ PHRASES = {
 }
 
 
+FORMS = finnish.variants(ARTICLES)
+
+
 def search(db, issue):
-    words = set(re.findall(r"\w+", issue.casefold()))
-    words.update(ALIASES[w] for w in list(words) if w in ALIASES)
-    words.update(
-        term
-        for phrase, term in PHRASES.items()
-        if phrase in " ".join(issue.casefold().split())
-    )
+    words = finnish.terms(issue, ALIASES, PHRASES, FORMS)
     extra = {
         article
         for word, article in db.execute("SELECT word,article FROM vocabulary")
         if word in words
     }
     rows = library.rows(db)
+    # Prefer product names and inflected keywords over loose synonyms.
+    direct = finnish.terms(issue, {}, {}, FORMS)
+    rows.sort(key=lambda row: not bool(direct.intersection(row[2].split())))
     return [
         (key, title, solution)
         for key, title, keys, solution in rows

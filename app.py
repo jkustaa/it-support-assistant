@@ -5,6 +5,8 @@ import os
 import re
 from http.cookies import SimpleCookie, CookieError
 import identity
+import incidents
+import finnish
 import desk
 import entra
 import backups
@@ -104,6 +106,10 @@ def chat(db, history, *, keyword_only=None):
             sources=[],
             handoff=True,
         )
+    if not matches and len(history) == 1:
+        question = finnish.clarify(query)
+        if question:
+            return question
     if matches:
         matches.sort(key=lambda hit: hit[0] not in ("KB-012", "KB-013"))
         return dict(
@@ -302,6 +308,16 @@ class Application:
             db, cookies[self.cookie].value, env.get("HTTP_X_CSRF", ""), path
         )
         env["support.actor"] = name
+        if path == "/incidents":
+            return incidents.current(db), []
+        if path == "/incident":
+            notice = incidents.change(db, data)
+            identity.event(
+                db,
+                name,
+                "incident " + data["service"] + " " + (data["phase"] or "closed"),
+            )
+            return notice, []
         if path == "/configure":
             result = quality.configure(db, data)
             identity.event(db, name, "knowledge configuration")

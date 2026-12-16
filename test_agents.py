@@ -51,7 +51,11 @@ class AgentTests(unittest.TestCase):
 
     @patch("app.ollama", side_effect=OSError)
     def test_mask_before_model(self, model):
+        app.INDEX.clear()
+        self.addCleanup(app.INDEX.clear)
+        model.side_effect = [{"embeddings": [[0, 1]] * 18}, OSError()]
         self.call("/chat", history=["virhe demo@example.invalid"])
+        self.assertNotIn("demo@example.invalid", str(model.call_args_list))
         self.assertEqual(model.call_args.kwargs["input"][-1], "virhe [peitetty]")
 
     def test_draft_no_write(self):
@@ -113,7 +117,7 @@ class AgentTests(unittest.TestCase):
         key = self.call("/approve", id=1, revision=1, **self.card)["id"]
         model.side_effect = [
             {"embeddings": [[0, 1]] * 18},
-            {"embeddings": [[1, 0], [1, 0]]},
+            {"embeddings": [[0, 1]] * (len(support.ARTICLES) - 18) + [[1, 0], [1, 0]]},
             {"message": {"content": '{"relevant":true}'}},
         ]
         result = self.call("/chat", history=["Paperi jumissa"])

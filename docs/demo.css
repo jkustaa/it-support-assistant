@@ -246,3 +246,57 @@ nav button:hover,
 .rating button {
   padding: 6px 10px;
 }
+#services {
+  max-width: 1160px;
+  width: 92%;
+  margin: 16px auto;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  color: #142e4a;
+}
+#services:has(details[hidden]):has(div:first-child:empty) {
+  margin: 0 auto;
+}
+#services details:not([hidden]) {
+  background: white;
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin: 12px 0;
+  border: 1px solid #d5e0eb;
+}
+#services summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+#services label {
+  display: inline-grid;
+  gap: 4px;
+  margin: 9px 10px 8px 0;
+}
+#services select,
+#services button {
+  border: 1px solid #b0c1d5;
+  background: #fff;
+  border-radius: 8px;
+  color: #133b67;
+  padding: 10px;
+  font: inherit;
+  width: auto;
+}
+#services button {
+  cursor: pointer;
+  margin: 5px;
+}
+#services button:first-of-type {
+  background: #1457b9;
+  color: white;
+}
+.outage {
+  background: #fff1d2;
+  color: #684412;
+  padding: 12px 16px;
+  border-left: 4px solid #c78011;
+  border-radius: 8px;
+  margin: 12px 0;
+}

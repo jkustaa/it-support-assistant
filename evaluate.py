@@ -1,6 +1,7 @@
 """Small reproducible retrieval benchmark. Uses synthetic questions only."""
 
 import argparse
+from pathlib import Path
 import sqlite3
 from contextlib import closing
 from time import perf_counter
@@ -82,5 +83,20 @@ if __name__ == "__main__":
     parser.add_argument(
         "--transfer", action="store_true", help="Run separate paraphrases"
     )
+    parser.add_argument(
+        "--audit", action="store_true", help="Run separate Finnish evaluation set"
+    )
     args = parser.parse_args()
+    if args.audit:
+        cases = [
+            (q, None if k == "-" else k)
+            for k, q in (
+                s.split("\t")
+                for s in Path(__file__)
+                .with_name("arviointi.tsv")
+                .read_text()
+                .splitlines()
+            )
+        ]
+        raise SystemExit(not run(args.offline, cases))
     raise SystemExit(not run(args.offline, TRANSFER if args.transfer else CASES))

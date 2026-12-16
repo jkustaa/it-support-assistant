@@ -16,6 +16,7 @@ HASHER = PasswordHasher(time_cost=3, memory_cost=32768, parallelism=1)
 DUMMY = HASHER.hash(secrets.token_urlsafe(32))
 WORK = BoundedSemaphore(2)
 COMMON = {
+    "/incidents",
     "/feedback",
     "/logout",
     "/mfa/start",
@@ -28,7 +29,7 @@ COMMON = {
     "/ticket",
     "/save",
 }
-STAFF = {"/stats", "/update", "/desk", "/case", "/asset"}
+STAFF = {"/incident", "/stats", "/update", "/desk", "/case", "/asset"}
 ADMIN = {
     "/configure",
     "/audit",
@@ -265,7 +266,8 @@ class Sessions:
                 and path in ADMIN
             ):
                 raise Denied()
-            self.sessions[key] = (name, version, now, start, expected)
+            if path != "/incidents":
+                self.sessions[key] = (name, version, now, start, expected)
             if path == "/logout":
                 del self.sessions[key]
                 self.enrolling.pop(name, None)

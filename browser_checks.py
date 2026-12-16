@@ -183,6 +183,49 @@ class BrowserChecks(unittest.TestCase):
         expect(p.locator("#content")).to_contain_text("Ei auttanut 1")
         expect(p.locator("#content")).to_contain_text("Ohje löytyi 1")
 
+    def test_demo_incident(self):
+        p = self.visit(width=375)
+        self.click("IT-tuki")
+        p.get_by_text("Häiriötiedotteen hallinta").click()
+        p.once("dialog", lambda d: d.accept())
+        self.click("Julkaise tiedote")
+        expect(p.locator(".outage")).to_contain_text("VPN")
+        self.click("Käyttäjä")
+        expect(p.locator(".outage")).to_contain_text("Tutkitaan")
+        expect(p.get_by_text("Häiriötiedotteen hallinta")).to_be_hidden()
+        self.assertTrue(
+            p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        )
+        p.reload()
+        expect(p.locator(".outage")).to_have_count(0)
+
+    def test_local_incident(self):
+        p = self.login_local("support")
+        p.get_by_text("Häiriötiedotteen hallinta").click()
+        p.once("dialog", lambda d: d.accept())
+        self.click("Julkaise tiedote")
+        expect(p.locator(".outage")).to_contain_text("VPN")
+        p.once("dialog", lambda d: d.accept())
+        self.click("Päätä häiriö")
+        expect(p.locator(".outage")).to_have_count(0)
+
+    def test_demo_clarify_once(self):
+        p = self.visit()
+        p.locator("#message").fill("Ääni ei toimi")
+        self.click("Lähetä")
+        self.click("Kuulokkeet")
+        expect(p.locator("#answer")).to_contain_text("KB-008")
+        self.click("Ei auttanut")
+        expect(p.locator("#issue")).to_have_value("Ääni ei toimi · Kuulokkeet")
+
+    def test_local_clarify_once(self):
+        p = self.login_local("requester")
+        p.locator("#msg").fill("Kuva puuttuu")
+        self.click("Lähetä")
+        self.click("Kamera")
+        expect(p.locator("#log")).to_contain_text("KB-007")
+        expect(p.locator("#issue")).to_have_value("Kuva puuttuu · Kamera")
+
     def test_local_requester(self):
         p = self.login_local("requester")
         p.get_by_label("Viesti", exact=True).fill("Muut ei kuule mua")

@@ -57,7 +57,13 @@ class VaultTests(unittest.TestCase):
             )
             db.execute("DROP TABLE ticket_events")
             db.execute("DROP TABLE devices")
-            for table in ("ratings", "vocabulary", "retired", "usage_counts"):
+            for table in (
+                "ratings",
+                "vocabulary",
+                "retired",
+                "usage_counts",
+                "incidents",
+            ):
                 db.execute("DROP TABLE " + table)
         vault.migrate()
         content = vault.DATABASE.read_bytes()
@@ -324,6 +330,42 @@ class HttpTests(unittest.TestCase):
         self.request("/password", dict(password=self.password))
         self.login("admin")
         self.assertIn("completed /password", str(self.request("/audit")))
+
+    def test_incident_roles_and_revision(self):
+        self.start()
+        self.login("alice")
+        form = dict(
+            service="VPN", phase="Tutkitaan", hours=1, revision=0, confirmed=True
+        )
+        self.request("/incident", form, 403)
+        self.assertEqual(self.request("/incidents")["items"], [])
+        self.login("support")
+        for bad in [
+            dict(service="Other"),
+            dict(hours=True),
+            dict(confirmed=False),
+            dict(note="Private"),
+            dict(phase="Unknown"),
+        ]:
+            self.request("/incident", form | bad, 400)
+        self.request("/incident", form)
+        self.request("/incident", form, 409)
+        self.login("alice")
+        visible = self.request("/incidents")["items"]
+        self.assertEqual(visible[0][:2], ["VPN", "Tutkitaan"])
+        self.assertNotIn("support", str(visible))
+        self.login("support")
+        self.request("/incident", dict(form, phase="", revision=1))
+        self.assertFalse(self.request("/incidents")["items"])
+        self.request("/incident", form)
+        self.request("/incident", dict(form, phase="", revision=1), 409)
+
+    def test_notice_does_not_extend_session(self):
+        self.start()
+        self.login("alice")
+        before = self.app.sessions.sessions.copy()
+        self.request("/incidents")
+        self.assertEqual(before, self.app.sessions.sessions)
 
     def test_expiry(self):
         self.start()

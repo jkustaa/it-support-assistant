@@ -1,0 +1,58 @@
+# IT Support Assistant 0.9.0 · Tekninen työnäyte
+
+Tavoite on ratkaista yleinen IT-ongelma mahdollisimman vähällä vaivalla. Jos käyttäjä tarvitsee ihmistä, hän voi hypätä suoraan lomakkeelle. Tukihenkilö saa käyttäjän tarkistaman kuvauksen, vaikutuksen ja kokeillut vaiheet.
+
+## Kaksi käyttöympäristöä
+
+```mermaid
+flowchart TD
+    subgraph Esittely
+      G[GitHub Pages] -->|Julkiset tiedostot| D[Selaimen esimerkit]
+      D --> M[Väliaikainen työjono]
+    end
+    subgraph Sisäinen palvelu
+      U[Selain] -->|Kirjautuminen ja istunto| A[Waitress ja Python]
+      A --> R{Rooli ja CSRF-tarkistus}
+      R --> H[Ohjehaku]
+      R --> T[Tukipyynnöt ja laitteet]
+      R --> I[Häiriötiedotteet]
+      H -->|Hyväksytyt ohjeet| B[(SQLCipher)]
+      H -->|Epävarma haku| O[Valinnainen paikallinen Ollama]
+      T --> B
+      I --> B
+      B --> V[Tarkistetut salatut kopiot]
+    end
+```
+
+[Esittely](https://jkustaa.github.io/it-support-assistant/) käyttää samoja työjonon ja ohjehaun käyttöliittymäkomponentteja. Roolin vaihto on harjoitus. Julkisella sivulla ei ole yhteyttä sisäiseen järjestelmään. [Selainluettelo](demo_catalog.py) muodostetaan lähdekoodin julkisista vakioista. Vienti ei lue tukipyyntöjä tai paikallisia lisäohjeita.
+
+## Miksi juuri nämä ratkaisut?
+
+| Tarve | Valinta ja vaikutus |
+| --- | --- |
+| 8 Gt muistia ja Intel-suoritin | Esivalmisteltu sanasto tunnistaa yleiset taivutukset. Selain käsittelee kirjoittamisen aikaiset ehdotukset ilman verkkopyyntöä. Yksinkertainen sanasto voi ohittaa harvinaisia ilmauksia. |
+| Ohjeen jäljitettävyys | [Palvelin](app.py) palauttaa lähdetunnuksen ja valmiin ohjeen. Vektorihaku käsittelee kerralla enintään 18 uutta ohjetta. Malli voi vain arvioida ehdotuksen sopivuutta. Väärä osuma on silti mahdollinen. |
+| Lyhyt keskustelu | [Suomen kielen säännöt](finnish.py) tunnistavat rajatun joukon epäselviä aloituksia. Yksi valinta erottaa esimerkiksi mikrofonin kuulokkeista. Vastaamattakin voi tehdä pyynnön. |
+| Turvallinen työnjako | [Istunnon tarkistus](identity.py) tehdään jokaisella rajapintakutsulla. Pyytäjä näkee omat pyyntönsä, tuki näkee yhteisen työjonon ja ylläpito voi hyväksyä sanaston. Käyttöliittymän piilotetut painikkeet eivät ratkaise oikeuksia. |
+| Samanaikaiset muutokset | Tukipyynnön, laitteen ja tiedotteen versio tarkistetaan tallennuksessa. Vanhentunut muokkaus hylätään. Yhden koneen tietokanta ja prosessikohtaiset istunnot rajaavat vaakasuuntaista skaalausta. |
+| Organisaation yhteinen häiriö | [Tiedote](incidents.py) julkaistaan rajatulle palvelulle määräajaksi. Työjonon samankaltaisuusehdotus ei luo tiedotetta. Julkaisusta vastaa tukihenkilö. |
+
+## Esimerkkitilanne rekrytoijalle
+
+1. Avaa esittely ja kirjoita ”Ääni ei toimi”. Valitse **Kuulokkeet** ja tarkista ohjeen tunnus.
+2. Anna halutessasi palaute ja tee pyyntö. Varmista, että kuvauksessa näkyy valittu tarkennus. Tallenna vain keksittyjä tietoja.
+3. Vaihda IT-tukeen. Avaa **Häiriötiedotteen hallinta**, valitse **Teams** ja julkaise harjoitustiedote. Palaa käyttäjänäkymään. Tiedote näkyy ilman uutta keskustelua.
+4. Päätä häiriö IT-tuen näkymässä. Vertaa käyttäjän näkemää ratkaisua tukitiimin sisäiseen muistiinpanoon.
+
+## Microsoft-ohjeiden lähteet
+
+Yleisohjeet on kirjoitettu ensitukea varten. Tarkista työpaikan omat käytännöt ennen käyttöönottoa. Linkit ovat lukijaa varten. Sovellus ei hae näitä sivuja käyttäjän keskustelun aikana.
+
+- KB-019 · [Teams-kokoukseen liittyminen](https://support.microsoft.com/en-us/teams/meetings/i-can-t-join-a-meeting-in-microsoft-teams)
+- KB-020 · [Office-sovelluksen aktivointi](https://support.microsoft.com/en-us/microsoft-365-activation-licensing/office-install/unlicensed-product-and-activation-errors-in-office)
+- KB-021 · [Windows Updaten vianmääritys](https://support.microsoft.com/en-us/windows/deployment/updates-lifecycle/troubleshoot-problems-updating-windows)
+- KB-022 · [Microsoft Entra ja ehdollinen käyttö](https://learn.microsoft.com/en-us/entra/identity/conditional-access/troubleshoot-conditional-access)
+- KB-023 · [Intune ja laitteen tila](https://learn.microsoft.com/en-us/mem/intune/user-help/check-status-company-portal-website)
+- KB-024 · [SharePointin käyttöoikeudet](https://learn.microsoft.com/en-us/troubleshoot/sharepoint/administration/sharepoint-online-inaccessible)
+
+[Toistettavat mittaukset](TESTAUS.md) · [Tietoturva ja säilytysajat](SECURITY.md) · [Palvelinkäyttö](PALVELIN.md)

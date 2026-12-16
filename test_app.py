@@ -34,7 +34,8 @@ class WebTests(unittest.TestCase):
     @patch("app.ollama")
     def test_reject_extra_model_output(self, model):
         model.side_effect = [
-            {"embeddings": [[1, 0]] + [[0, 1]] * 17 + [[1, 0]]},
+            {"embeddings": [[1, 0]] + [[0, 1]] * 17},
+            {"embeddings": [[0, 1]] * (len(support.ARTICLES) - 18) + [[1, 0]]},
             {"message": {"content": '{"relevant":true,"answer":"unapproved"}'}},
         ]
         result = app.chat(self.db, ["Asiakirjan siirto keskeytyy"])
@@ -75,23 +76,27 @@ class WebTests(unittest.TestCase):
     @patch("app.ollama")
     def test_vectors(self, model):
         model.side_effect = [
-            {"embeddings": [[1, 0], [0, 1]] + [[-1, 0]] * 16 + [[0, 1]]},
+            {"embeddings": [[1, 0], [0, 1]] + [[-1, 0]] * 16},
+            {"embeddings": [[-1, 0]] * (len(support.ARTICLES) - 18) + [[0, 1]]},
             {"message": {"content": '{"relevant":true}'}},
         ]
-        result = app.chat(self.db, ["Kuva katosi"])
+        result = app.chat(self.db, ["Esitys pimeni"])
         self.assertEqual(result["sources"][0][0], "KB-002")
         self.assertIn("Ulkoisen", model.call_args.kwargs["messages"][0]["content"])
 
     @patch("app.ollama")
     def test_ambiguous(self, model):
-        model.return_value = {"embeddings": [[1, 0]] * 19}
+        model.side_effect = lambda route, **kw: {
+            "embeddings": [[1, 0]] * len(kw["input"])
+        }
         self.assertFalse(app.chat(self.db, ["Kahvi"])["sources"])
-        model.assert_called_once()
+        self.assertEqual(model.call_count, 2)
 
     @patch("app.ollama")
     def test_generation_failure(self, model):
         model.side_effect = [
-            {"embeddings": [[1, 0]] + [[0, 1]] * 17 + [[1, 0]]},
+            {"embeddings": [[1, 0]] + [[0, 1]] * 17},
+            {"embeddings": [[0, 1]] * (len(support.ARTICLES) - 18) + [[1, 0]]},
             TimeoutError(),
         ]
         result = app.chat(self.db, ["Asiakirjan siirto keskeytyy"])

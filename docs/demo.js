@@ -154,7 +154,21 @@ function simulation() {
       ],
     }),
   );
+  const incidents = new Map();
   return async function api(route, d = {}) {
+    if (route === "/incident" || route === "/incidents") {
+      if (route === "/incident" && d.confirmed) {
+        if (!d.phase) incidents.delete(d.service);
+        else
+          incidents.set(d.service, [
+            d.service,
+            d.phase,
+            at(-d.hours),
+            d.revision + 1,
+          ]);
+      }
+      return { items: [...incidents.values()].filter((r) => r[2] > at(0)) };
+    }
     const row = tickets.find((t) => t.id === d.id);
     if (route === "/desk")
       return structuredClone({ staff, me, devices, tickets });
@@ -267,8 +281,10 @@ else {
       if (t.resolution) text(box, "p", "IT-tuen vastaus: " + t.resolution);
     }
   }
+  const services = servicePanel($("services"), api, false);
   function mode(staff) {
     if (!$("workspace").hidden && !leave()) return;
+    services.mode(staff);
     $("summary").hidden = !staff;
     $("summary").textContent = ratings.size
       ? "Tämän kokeilun palaute · " +
@@ -304,6 +320,7 @@ else {
       $("issue").value = first;
       $("notice").textContent = "";
     }
+    $("answer").querySelector(".clarify")?.remove();
     $("draft").hidden = false;
     $("request").hidden = true;
     $("ask").hidden = $("choices").hidden = $("examples").hidden = true;
@@ -364,9 +381,28 @@ else {
       ].includes(q)
     )
       return draft();
+    const initial = !first;
+    $("answer").querySelector(".clarify")?.remove();
     first ||= raw;
     say(raw, "mine");
     const hits = bundledMatches(raw);
+    if (!initial && misses === 1 && hits.length)
+      first = (first + " · " + raw).slice(0, 600);
+    if (initial && !hits.length) {
+      const tokens = new Set(q.match(/[\p{L}\d]+/gu) || []);
+      const prompt = catalog.clarify.find(([terms]) =>
+        terms.some((t) => tokens.has(t)),
+      );
+      if (prompt) {
+        misses = 1;
+        const box = say(prompt[1], "clarify");
+        choose(box, prompt[2], (v) => {
+          $("message").value = v;
+          $("ask").requestSubmit();
+        });
+        return;
+      }
+    }
     const fresh = hits.filter(([id]) => !seen.has(id));
     if (!fresh.length) {
       if (hits.length || ++misses >= 2) {

@@ -2,6 +2,35 @@
 
 Intel MacBook Air, 8 Gt RAM, macOS ja Python 3.12. Vain kuvitteellista aineistoa.
 
+## Versio 0.9.0
+
+### Suomenkielinen haku
+
+[Arviointitiedostossa](arviointi.tsv) on 106 eri kysymystä. Kullekin 24 ohjeelle on neljä tapausta. Kymmenelle aiheen ulkopuoliselle kysymykselle odotetaan tyhjää tulosta. Aineisto kirjoitettiin ennen uuden hakulogiikan toteutusta. Se on synteettinen ja saman kehitystyön yhteydessä laadittu. Kyseessä ei ole ulkopuolinen käyttäjätesti. Testi tarkistaa tiedoston SHA-256-tiivisteen.
+
+| Kehitysvaihe | Oikein | Väärä ensimmäinen ohje | Ohje jäi puuttumaan |
+| --- | ---: | ---: | ---: |
+| 0.8.0, 18 ohjetta ilman mallia | 40 | 1 | 65 |
+| Kuusi uutta ohjetta, vanha haku | 47 | 1 | 58 |
+| Ensimmäinen kielisääntöjen kokeilu, molemmat hakutavat | 92 | 1 | 13 |
+| Korjattu avainsanahaku | 96 | 0 | 10 |
+| Korjattu haku Ollaman kanssa | 96 | 0 | 10 |
+
+Ensimmäisen ajon jälkeen tarkastettiin yksittäisiä virheitä. Tuotenimet kuten Windows Update ja Company Portal olivat peittyneet henkilönniminä. Yleinen ilmaus ”ruutu” ohitti webkameran. Korjaukset suosivat tarkkoja laitenimiä ja tunnistavat myös sanavartalon ilman päätettä. Lopputulos 96/106 on kehitysaineiston tulos. Se sisältää 86 oikeaa ohjeosumaa ja 10 oikeaa pidättäytymistä. Kymmenen IT-kysymystä jäi ilman suoraa ohjetta, esimerkiksi mikrofonin kohina, C-aseman tilavaroitus ja jaetun kansion oikeudet. Tarkentavasta kysymyksestä ei anneta pistettä ennen varsinaista osumaa.
+
+Avainsanahaku vei noin 0,03 sekuntia koko sarjalle. Paikallinen malliketju vei 85,18 sekuntia, joista hitain kysymys 50,25 sekuntia. Mittaus tehtiin yhdellä Intel-Macilla peräkkäin. Selainta ja kirjautumista ei laskettu mukaan. Avainsanaosumat ohittavat mallit. Tuloksia ei voi yleistää kaikkiin tukipyyntöihin.
+
+```sh
+.venv/bin/python evaluate.py --offline --audit
+.venv/bin/python evaluate.py --audit
+```
+
+Arviointikomento palauttaa arvon 1, jos yksikin tavoite puuttuu. Automaattinen regressiotesti sallii tunnetut puuttuvat osumat, vaatii vähintään 96 oikeaa ja hylkää väärät ensimmäiset ohjeet. Uuden mallin arviointiin tarvitaan erillistä, aiemmin käyttämätöntä aineistoa.
+
+### Toiminnalliset testit
+
+Paikallisesti läpäistiin 75 Python-testiä kaikilla lisäosilla, 4 Node-testiä ja 11 Chrome-testiä. Aja version 0.7.0 kohdalla olevat testikomennot. Uudet testit kattavat sanamuotoja, kirjoitusvirheitä, peittosuodatusta, tarkennuksen rajauksen, tiedotteen käyttöoikeuksia, vanhenemista, samanaikaisia muutoksia ja istunnon aikakatkaisua. Chrome kokeilee tarkennuksen ja tiedotteet sekä esittelyssä että kirjautuneessa palvelussa. Testit eivät mittaa kapasiteettia yrityksen verkossa. Dockeria ja pilviympäristöä ei testattu tässä julkaisussa.
+
 ## Versio 0.8.0
 
 66 Python-testiä (kaikki lisäosat), 4 Node-testiä ja 7 Chrome-testiä läpäistiin paikallisesti. Selaimessa kokeiltiin muun muassa ylläpitäjän sanastomuutosta, palautteen näkymistä tilastoissa ja vertailua saman aiheen avoimeen pyyntöön. Väliaikaisessa tietokannassa tarkistettiin vanheneminen ja uusiminen, roolit, palautetunnisteen kertakäyttöisyys, tilastojen aikarajat, poistojen esikatselu, aktiivisten tapausten säilyminen ja se, ettei poistetun pyynnön numeroa käytetä uudelleen. Tuotantodataa ei poistettu. Koko varmistusajastimen vuorokausikiertoa ei odotettu.

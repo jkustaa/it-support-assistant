@@ -229,6 +229,7 @@ chatForm.onsubmit = async (e) => {
     busy.textContent = "Tarkistus epäonnistui.";
     return;
   }
+  logBox.querySelector(".clarify")?.remove();
   examples.remove();
   if (!messages.length && !saved) {
     if (browsing) {
@@ -244,6 +245,25 @@ chatForm.onsubmit = async (e) => {
   busy.textContent = "Haen sopivaa ohjetta…";
   try {
     const data = await post("/chat", { history: messages.slice(-8) });
+    if (data.choices) {
+      misses = 1;
+      const box = bubble(data.answer, "clarify");
+      choose(box, data.choices, (v) => {
+        msg.value = v;
+        chatForm.requestSubmit();
+      });
+      logBox.scrollTop = logBox.scrollHeight;
+      return;
+    }
+    if (
+      misses === 1 &&
+      messages.length === 2 &&
+      !browsing &&
+      !saved &&
+      issue.value === messages[0] &&
+      data.sources.length
+    )
+      issue.value += " · " + text;
     const fresh = data.sources.filter(([id]) => !seen.has(id));
     misses = data.sources.length ? 0 : misses + 1;
     if (data.handoff || (data.sources.length && !fresh.length) || misses >= 2) {
@@ -933,6 +953,10 @@ function signedIn(data) {
     byId("assist").textContent = "Tarkista luonnos";
   }
   gate.hidden = true;
+  const services = servicePanel(byId("services"), post, role !== "requester");
+  setInterval(() => {
+    if (!document.hidden && !document.body.hidden) services.refresh();
+  }, 60000);
   main.hidden = nav.hidden = false;
   show(false);
 }

@@ -77,3 +77,38 @@ EXTRA = [
         "Tarkista aktiivinen näppäimistöasettelu sekä numero- ja vaihtolukko. Kokeile kirjoittaa tavallista tekstiä tyhjään asiakirjaan.",
     ),
 ]
+
+EXTRA.extend(
+    [
+        (
+            "Teams-kokoukseen liittyminen ei onnistu",
+            "teams teamskokous",
+            "Avaa kokous omasta Teams-kalenteristasi. Tarkista, että käytät kutsun saanutta työtiliä. Jos odotat aulassa, pyydä järjestäjää tarkistamaan osallistumisoikeus. Kerro tuelle virheilmoitus ilman kokouslinkkiä.",
+        ),
+        (
+            "Microsoft 365 -sovelluksen aktivointi",
+            "office aktivointi aktivointivirhe lisenssi microsoft365 m365",
+            "Tarkista Office-sovelluksen tilitiedoista, että käytät työtiliä. Jos lisenssiä ei löydy, kerro tuelle sovelluksen nimi ja virheilmoitus. Älä lähetä tuoteavainta.",
+        ),
+        (
+            "Windowsin päivitys ei valmistu",
+            "windowsupdate windows-päivitys",
+            "Tallenna työsi ja kytke laite virtalähteeseen. Tarkista Windows Updaten tila asetuksista. Jos järjestelmä pyytää uudelleenkäynnistystä, noudata työpaikan ohjetta. Ilmoita tuelle virhekoodi. Älä katkaise virtaa asennuksen aikana.",
+        ),
+        (
+            "Microsoft Entra estää pääsyn",
+            "entra aadsts53003 conditionalaccess",
+            "Tarkista, että olet valinnut oikean työtilin. Kirjaa sovellus, kellonaika ja virhekoodi. Pyydä IT-tukea tarkistamaan kirjautumistapahtuma ja käyttöehdot. Älä yritä ohittaa organisaation suojauskäytäntöä.",
+        ),
+        (
+            "Intune ja laitteen vaatimustenmukaisuus",
+            "intune yritysportaali vaatimustenmukaisuus",
+            "Tarkista verkkoyhteys. Valitse oma laite Yritysportaalissa ja tarkista sen tila. Noudata vain organisaation hyväksymiä ohjeita. Jos tila ei päivity, kerro tuelle ilmoituksen teksti. Älä poista työpaikan laitehallintaa.",
+        ),
+        (
+            "SharePoint-sivuston käyttöoikeus",
+            "sharepoint",
+            "Tarkista, että olet kirjautunut oikeaan organisaatioon. Avaa sivusto tutusta työpaikan aloitusnäkymästä. Jos käyttö estyy, pyydä sivuston omistajaa tarkistamaan oikeutesi. Älä tee tiedostosta julkista.",
+        ),
+    ]
+)

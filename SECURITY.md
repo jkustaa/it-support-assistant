@@ -1,4 +1,10 @@
-# Tietoturva 0.8.0
+# Tietoturva 0.9.0
+
+## Häiriötiedotteet ja hakusanat
+
+Sisäisen palvelun tiedotteet näkyvät kirjautuneille. IT-tuki ja ylläpito voivat luoda, päivittää tai päättää tiedotteen. Palvelin sallii vain määritellyt palvelut, tilat ja kestot. Tiedotteisiin ei voi kirjoittaa vapaata tekstiä tai liittää tukipyyntöä. Palvelukohtainen versio ehkäisee toisen muokkaajan muutosten ylikirjoitusta. Tiedotteen päättyessä tai vanhentuessa se jää pois seuraavasta tilannehausta. Viimeinen tila ja versionumero säilyvät tietokannassa. Julkaisijan tunnus ja toimenpide kirjataan valvontalokiin.
+
+Tiedotteiden automaattinen tarkistus ei pidennä istunnon käyttöaikaa. Taustavälilehti tai avoin tiedote-editori voi näyttää vanhaa tietoa. Julkinen harjoitus ei lähetä tiedotteita muille kokeilijoille. Henkilönnimien peittosuodatin tunnistaa muutaman täsmällisen tuotenimen kuten Windows Update ja Company Portal. Peitto on edelleen epätäydellinen.
 
 ## Säilytysajat
 

@@ -27,3 +27,5 @@ docs/*
 !docs/catalog.js
 !docs/suggest.js
 !quality.py
+!finnish.py
+!incidents.py

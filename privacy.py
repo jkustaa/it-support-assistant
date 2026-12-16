@@ -18,6 +18,14 @@ PATTERNS = [re.compile(pattern) for pattern in RULES]
 def protect(text):
     if not isinstance(text, str) or len(text) > 2000:
         raise ValueError()
-    for pattern in PATTERNS:
+    for pattern in PATTERNS[:-1]:
         text = pattern.sub(MASK, text)
-    return text
+    products = {
+        "Windows Update",
+        "Company Portal",
+        "Microsoft Entra",
+        "Microsoft Intune",
+        "Microsoft Teams",
+        "Microsoft Office",
+    }
+    return PATTERNS[-1].sub(lambda m: m[0] if m[0] in products else MASK, text)

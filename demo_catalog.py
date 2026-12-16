@@ -3,13 +3,25 @@
 import json
 from pathlib import Path
 import sys
+import finnish
+import incidents
 from support import ARTICLES, ALIASES, PHRASES
 
 target = Path(__file__).parent / "docs/catalog.js"
 content = (
     "const catalog = "
     + json.dumps(
-        dict(articles=ARTICLES, aliases=ALIASES, phrases=PHRASES),
+        dict(
+            clarify=finnish.CLARIFY,
+            services=incidents.SERVICES,
+            phases=incidents.STATES,
+            roots=finnish.STEMS,
+            endings=finnish.ENDINGS,
+            typos=finnish.TYPO_TERMS,
+            articles=ARTICLES,
+            aliases=ALIASES,
+            phrases=PHRASES,
+        ),
         ensure_ascii=False,
         indent=2,
     )
