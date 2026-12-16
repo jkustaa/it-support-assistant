@@ -1,14 +1,14 @@
 # IT Support Assistant
 
-Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tukipyynnön suoraan. Tukihenkilö käsittelee pyynnöt ja seuraa ratkaisuaikoja. Ylläpitäjä tarkistaa yhteiseen hakuun päätyvät ohjeet.
+Suomeksi ja englanniksi toimiva IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tukipyynnön suoraan. Tukihenkilö käsittelee pyynnöt ja seuraa ratkaisuaikoja. Ylläpitäjä tarkistaa yhteiseen hakuun päätyvät ohjeet.
 
-**1.2.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
+**1.3.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
 
 ## Kokeile IT-tukea käyttäjänä ja tukihenkilönä
 
 [Arkkitehtuuri, tekniset valinnat ja lähteet](ARKKITEHTUURI.md) · [106 kysymyksen arviointi](TESTAUS.md)
 
-**[Avaa esittely selaimessa](https://jkustaa.github.io/it-support-assistant/)** · Ei asennusta, kirjautumista tai mallilatauksia.
+**[Esittely suomeksi](https://jkustaa.github.io/it-support-assistant/)** · **[Demo in English](https://jkustaa.github.io/it-support-assistant/?lang=en)** · Ei asennusta, kirjautumista tai mallilatauksia.
 
 1. Valitse **Muut ei kuule mua**. Chat näyttää mikrofoniohjeen KB-003. **Ohje auttoi** tyhjentää keskustelun luomatta pyyntöä.
 2. Valitse **Tulostin ei toimi** ja sitten **Ei auttanut**. Korjaa kuvaus ja lisää vaikutus sekä kokeillut vaiheet. Vahvista esimerkkipyyntö.
@@ -24,7 +24,14 @@ Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tuki
 
 </details>
 
-## Uutta versiossa 1.2.0
+## Uutta versiossa 1.3.0
+
+- **Suomi ja English**. Valitse kieli kirjautumissivulla tai esittelyssä. Kokeile englanniksi *Printer is not working*. Käyttöliittymä ja 24 mukana tulevaa ohjetta on käännetty. Käyttäjien tekstit, omat ohjeet ja osa tapahtumista säilyvät alkuperäiskielellä. Esittelyn kielenvaihto aloittaa harjoituksen alusta.
+- **Integraatiot**. Avaa työjonosta Jira- tai ServiceNow-esikatselu. [MCP-, REST-, Docker Compose- ja Entra-ohjeet](INTEGRAATIOT.md) · [OpenAPI](openapi.json). Kaikki esimerkit toimivat ilman maksullisia integraatiotunnuksia. Microsoft-kirjautuminen vaatii organisaation omat asetukset.
+- **Haun toiminta**. Ylläpito näkee vaiheiden keskimääräisen keston, virheet ja mallikutsut. Tilastoista näkee sanahaun ja mallin hyväksymien ohjeiden palautteet erikseen.
+- **Automaattinen vertailu**. [Testitulokset](TESTAUS.md) erottavat koko sovelluksen ja erillisen malliketjun laadun. Kokeile kevyttä hakua ensin.
+
+## Versiossa 1.2.0 lisättyä
 
 Kokeile **Tulostin ei toimi → Näytä haun vaiheet**. Selainharjoitus näyttää paikallisen sanahaun kulun. Sisäisessä palvelussa näet lisäksi, käynnistettiinkö Strands, merkityshaku tai osuman arviointi.
 
@@ -47,14 +54,14 @@ Pysäytä edellinen prosessi ennen tilan vaihtoa. Kaksi viimeistä vaihtoehtoa t
 
 Pysäytä käynnissä oleva paikallinen palvelu ennen tilan vaihtoa. Käytä kevyttä hakua komennolla `./start.sh` tai kokeile mallihakua komennolla `SUPPORT_KEYWORD_ONLY=0 ./start.sh`. Käynnistä jälkimmäistä varten Ollama ja varmista mallien saatavuus. [Mitatut ajat ja testit](TESTAUS.md).
 
-## Oma asennus 1.2.0
+## Oma asennus 1.3.0
 
 Aja macOS- tai Linux-koneella projektikansiossa `./start.sh`, kun uv on asennettu. Ensimmäinen käynnistys tarvitsee verkkoyhteyden riippuvuuksia varten. Valitse admin-tunnukselle salasana ja avaa http://127.0.0.1:8765. Oletuksena kevyt sanahaku toimii ilman pilveä ja kielimallia. Pikakäynnistys synkronoi paikallisen virtuaaliympäristön ja poistaa ylimääräiset lisäosat. Käytä palvelimella [palvelinohjetta](PALVELIN.md).
 
 - **[Oma dokumentaatio ja ohjeiden jakaminen](OHJEPAKETIT.md)**. Tuonti tekstitiedostosta onnistuu paikallisesti. Allekirjoitettujen pakettien siirrot ovat oletuksena suljettuja. Julkisessa esittelyssä ei ole siirtotoimintoa.
 - **Ulkoasu**. Kokeile `SUPPORT_NAME="Kidepolku IT" SUPPORT_THEME=teal ./start.sh`. Teemat ovat blue, teal ja plum. Nimi näkyy jo ennen kirjautumista.
 - **Raportointi**. Rajaa tukipyynnöt ja vie enintään 200 uusinta osumaa CSV-tiedostoon tai valitse tulostusikkunassa PDF-tallennus. Käyttäjä saa vain omat pyyntönsä. Säilytä tiedostot suojatussa paikassa.
-- **Päivitys versiosta 0.9.0, 1.0.0 tai 1.1.0**. Tee ensin `.venv/bin/python manage.py backup` ja varmista avaimen saatavuus. Pysäytä vanha prosessi, päivitä lähdekoodi ja käynnistä samasta kansiosta. Älä alusta olemassa olevaa kantaa uudelleen.
+- **Päivitys versiosta 0.9.0–1.2.0**. Tee ensin `.venv/bin/python manage.py backup` ja varmista avaimen saatavuus. Pysäytä vanha prosessi, päivitä lähdekoodi ja käynnistä samasta kansiosta. Älä alusta olemassa olevaa kantaa uudelleen.
 
 ### Versiossa 0.9.0 lisättyä
 

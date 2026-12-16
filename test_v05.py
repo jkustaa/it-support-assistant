@@ -201,6 +201,14 @@ class Offline(unittest.TestCase):
         self.assertEqual(client.finish(*args), client.tenant + ":" + oid)
         with self.assertRaises(identity.Unauthorized):
             client.finish(*args)
+        client.required_role = "Support.Access"
+        for roles in (None, "Support.Access", ["Support.Admin"], []):
+            with self.assertRaises(identity.Unauthorized):
+                client.finish(*flow(roles=roles))
+        self.assertEqual(
+            client.finish(*flow(roles=["Support.Access"])), client.tenant + ":" + oid
+        )
+        client.required_role = ""
         for changes in (
             dict(tid=str(uuid4())),
             dict(nonce="wrong"),

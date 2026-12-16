@@ -1,4 +1,10 @@
-# Tietoturva 1.2.0
+# Tietoturva 1.3.0
+
+## Integraatioiden rajat
+
+[REST ja MCP](INTEGRAATIOT.md) eivät tarjoa pääsyä käyttäjätileihin, tukipyyntöihin, yrityksen omiin ohjeisiin tai ylläpidon mittareihin. REST on oletuksena suljettu. Käytä erillistä satunnaista API-tunnusta ja kierrätä se vaihtamalla palvelimen tiiviste. Rajapinta ei sovellu sellaisenaan ulkoiseen moniasiakaskäyttöön. MCP käynnistyy vain erikseen. Käyttöjärjestelmätason eristykseen on tarjolla verkoton Compose-palvelu.
+
+Entran valinnainen sovellusroolivaatimus tarkistetaan allekirjoitetusta ID-tokenista uuden kirjautumisen yhteydessä. Selaimelta saatu rooli ei anna sovelluksen käyttöoikeuksia. Kieli vaikuttaa esitystapaan. Palvelin käyttää samoja käyttöoikeuksia ja tilakoodeja molemmilla kielillä.
 
 ## Valinnainen Strands-haku
 

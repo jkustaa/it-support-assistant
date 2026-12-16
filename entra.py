@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import secrets
 import time
 from http.client import HTTPSConnection
@@ -21,7 +22,7 @@ def configured(origin):
     values = [
         os.getenv("SUPPORT_ENTRA_" + key) for key in ("TENANT", "CLIENT", "SECRET_FILE")
     ]
-    if not any(values):
+    if not any(values) and not os.getenv("SUPPORT_ENTRA_REQUIRED_ROLE"):
         return None
     if not all(values) or not origin.startswith("https://"):
         raise ValueError("Entra requires HTTPS and complete settings")
@@ -37,6 +38,11 @@ class Entra:
 
         self.tenant = str(UUID(tenant))
         self.client = str(UUID(client))
+        self.required_role = os.getenv("SUPPORT_ENTRA_REQUIRED_ROLE", "")
+        if self.required_role and not re.fullmatch(
+            r"[a-zA-Z0-9_.-]{1,100}", self.required_role
+        ):
+            raise ValueError("Invalid Entra app role")
         self.secret = secret
         if not secret:
             raise ValueError()
@@ -129,5 +135,10 @@ class Entra:
             },
         )
         if claims["nonce"] != flow[2] or claims["tid"] != self.tenant:
+            raise Unauthorized()
+        roles = claims.get("roles")
+        if self.required_role and (
+            not isinstance(roles, list) or self.required_role not in roles
+        ):
             raise Unauthorized()
         return self.tenant + ":" + str(UUID(claims["oid"]))

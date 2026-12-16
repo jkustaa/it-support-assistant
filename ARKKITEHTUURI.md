@@ -1,4 +1,12 @@
-# IT Support Assistant 1.2.0 · Tekninen työnäyte
+# IT Support Assistant 1.3.0 · Tekninen työnäyte
+
+## Integraatioraja ja havaittavuus
+
+[bridge.py](bridge.py) lukee käännösvaiheessa muodostetun julkisen ohjekokoelman. REST-käsittelijä tarkistaa tunnuksen ennen ohjeiden lukemista rajapinnasta. Pyyntö käsitellään ennen tietokantayhteyden avaamista. MCP-prosessi käyttää samoja kolmea toimintoa suoraan. Erillisessä kontissa sillä on käytössä vain ohjelmakoodi, ympäristö ja julkinen kokoelma. [Käyttö](INTEGRAATIOT.md).
+
+[performance.py](performance.py) kerää vaiheiden kestot, poikkeukset ja mallikutsut muistissa. Tietosuoja, sanahaku, vektorihaku, osuman arviointi, dokumentointi, luokittelu, häiriöryhmittely ja valmistajaohjeen esikatselu mitataan erikseen. Sisäkkäisten vaiheiden kestot voivat olla päällekkäisiä. Kahden eri työvaiheen mittaus ei tarkoita kahta itsenäistä kielimallia.
+
+Palautekuitin yhteydessä palvelin muistaa hakutavan istuntokohtaisesti enintään 15 minuuttia. Uusi method_ratings-taulu sisältää vain päivän, hakutavan sekä myönteisten ja kielteisten arvioiden määrät. Tilasto kattaa 90 päivää. Palautteen puuttuminen ei tarkoita epäonnistumista. Vanhojen arvioiden hakutapaa ei päätellä jälkikäteen.
 
 ## Valinnainen Strands-työnkulku
 

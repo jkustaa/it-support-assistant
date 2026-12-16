@@ -6,19 +6,59 @@ from datetime import datetime, timezone
 from workflow import STATES, TARGETS, timing
 
 from privacy import protect
+from performance import measure
 
 
+@measure("triage")
 def triage(text):
     text = text.casefold()
     for category, terms in [
         (
             "Tietoturva",
-            ("kalastelu", "epäilyttävä", "phishing", "tietomurto", "haittaohjelma"),
+            (
+                "kalastelu",
+                "epäilyttävä",
+                "phishing",
+                "tietomurto",
+                "haittaohjelma",
+                "suspicious",
+                "malware",
+                "data breach",
+            ),
         ),
-        ("Verkkoyhteys", ("verkko", "vpn", "wifi", "wi-fi", "wlan")),
-        ("Käyttöoikeus", ("tunnus", "kirjautu", "salasana", "oikeus")),
-        ("Laite", ("näyttö", "kamera", "tulost", "mikrofoni", "hiiri")),
-        ("Sovellus", ("sähköposti", "outlook", "teams", "selain")),
+        (
+            "Verkkoyhteys",
+            ("verkko", "vpn", "wifi", "wi-fi", "wlan", "network", "wireless"),
+        ),
+        (
+            "Käyttöoikeus",
+            (
+                "tunnus",
+                "kirjautu",
+                "salasana",
+                "oikeus",
+                "login",
+                "password",
+                "permission",
+                "sign in",
+            ),
+        ),
+        (
+            "Laite",
+            (
+                "näyttö",
+                "kamera",
+                "tulost",
+                "mikrofoni",
+                "hiiri",
+                "printer",
+                "camera",
+                "monitor",
+                "microphone",
+                "mouse",
+            ),
+        ),
+        ("Sovellus", ("sähköposti", "outlook", "teams", "selain", "email", "browser")),
     ]:
         if any(term in text for term in terms):
             break
@@ -26,18 +66,34 @@ def triage(text):
         category = "Muu"
     if any(
         w in text
-        for w in ("koko yritys", "koko toimipiste", "kaikki käyttäjät", "tietomurto")
+        for w in (
+            "koko yritys",
+            "koko toimipiste",
+            "kaikki käyttäjät",
+            "tietomurto",
+            "all users",
+            "whole company",
+            "data breach",
+        )
     ):
         return category, "P1", "Laaja vaikutus tai mahdollinen tietomurto"
     if category == "Tietoturva" or any(
-        w in text for w in ("tiimi", "työ estyy", "ei voi työskennellä")
+        w in text
+        for w in (
+            "tiimi",
+            "työ estyy",
+            "ei voi työskennellä",
+            "cannot work",
+            "work blocked",
+        )
     ):
         return category, "P2", "Tietoturvahavainto tai työn este"
-    if "kiireetön" in text:
+    if "kiireetön" in text or "not urgent" in text:
         return category, "P4", "Kiireetön pyyntö"
     return category, "P3", "Oletus, tarkista työn vaikutus"
 
 
+@measure("document")
 def document(data):
     fields = [
         protect(data.get(k, "")).strip()
@@ -50,7 +106,14 @@ def document(data):
         raise ValueError()
     for message in history:
         safe = protect(message).strip()
-        for index, prefix in ((1, "vaikutus:"), (2, "kokeiltu:"), (2, "kokeilin ")):
+        for index, prefix in (
+            (1, "vaikutus:"),
+            (2, "kokeiltu:"),
+            (2, "kokeilin "),
+            (1, "impact:"),
+            (2, "tried:"),
+            (2, "i tried "),
+        ):
             if not fields[index] and safe.casefold().startswith(prefix):
                 fields[index] = safe[len(prefix) :].strip()
     category, priority, reason = triage(" ".join(fields[:2]))
@@ -98,6 +161,7 @@ def statistics(db):
     )
 
 
+@measure("incidents")
 def clusters(db):
     """Group recent open requests by service without retaining message text."""
     services = {
@@ -105,7 +169,7 @@ def clusters(db):
         "Teams": ("teams",),
         "Sähköposti": ("outlook", "sähköpost", "sahkopost"),
         "Langaton verkko": ("wi-fi", "wifi", "wlan", "langaton verk"),
-        "Tulostus": ("tulost", "printter"),
+        "Tulostus": ("tulost", "printter", "printer"),
         "OneDrive": ("onedrive",),
     }
     groups = {service: [] for service in services}

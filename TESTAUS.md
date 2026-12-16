@@ -1,5 +1,26 @@
 # Testaus 16.12.2026
 
+## Versio 1.3.0
+
+Paikallinen testisarja läpäisi 95 Python-testiä, 5 Node-testiä ja 15 Chrome-testiä kaikilla valinnaisilla riippuvuuksilla. Erillisessä kevyen asennuksen tarkistuksessa 14 testiä onnistui ja MCP-testi ohitettiin. Kaikki testit käyttivät synteettisiä tietoja.
+
+- Käyttöliittymässä testattiin myös englanninkielistä paikallista lomaketta, tilan arvoa, mobiilinäkymää, työjonoon siirtymistä ja kumpaakin integraatioesikatselua. Kaikkien 24 ohjeen englanninkielisen vastineen olemassaolo tarkistettiin.
+- Testattiin MCP-työkalujen luettelo ja kutsut sekä varsinainen stdio-yhteys paikalliseen prosessiin ja verkkoyhteydettömään Compose-konttiin. Pääsovelluksen Docker-kuva alustettiin testikannalla väliaikaistiedostojärjestelmään. Kontissa tarkistettiin staattiset tiedostot, REST-tunnistus, OpenAPI-kuvaus ja molemmat simulaatiot.
+- Entra-testit käyttivät paikallisesti allekirjoitettuja testitunnuksia. Oikeaa Entra-ympäristöä, Jiraa tai ServiceNow-palvelua ei kytketty. Ulkopuolista tietoturva-auditointia ei ole tehty.
+
+### Koko haun ja pelkän malliketjun vertailu
+
+| Komennon loppuosa | Oikein | Väärä ensimmäinen ohje | Ohje puuttui |
+| --- | ---: | ---: | ---: |
+| evaluate.py --offline | 18/18 | 0 | 0 |
+| evaluate.py --gate | 96/106 | 0 | 10 |
+| evaluate.py --offline --transfer | 4/4 | 0 | 0 |
+| evaluate.py --model-audit (Strands) | 1/4 | 0 | 3 |
+
+Kaksi viimeistä riviä käyttävät samoja neljää kysymystä. Suorita erillinen mallitesti komennolla `SUPPORT_STRANDS=1 uv run --locked --extra strands --inexact python evaluate.py --model-audit` paikallisen Ollaman ollessa käynnissä. Testi ohittaa sanahaun ja tarkentavat kysymykset vain testiprosessissa. Se tulostaa JSON-yhteenvedon ja palauttaa virhekoodin, elleivät kaikki vastaukset vastaa odotuksia.
+
+**Mallitesti ei läpäissyt laatukriteeriä.** Oikea tulos oli pidättäytyminen aiheen ulkopuolisessa kysymyksessä. Kolme vektoriosumaa jäi epäselviksi ja yhtä osumaa Qwen ei vahvistanut. Vektorimallia kutsuttiin viidesti ja arviointimallia kerran. Mallipalvelun virheitä ei havaittu. Pieni otos ei kerro yleistä tarkkuutta. Sanahaku on edelleen oletus. Mallitesti on erillinen paikallinen arviointi. Automaattinen julkinen testityönkulku ei edellytä Ollamaa.
+
 ## Versio 1.2.0
 
 Paikallisesti läpäistiin 88 Python-testiä kaikilla lisäosilla, 4 Node-testiä ja 13 Chrome-selaintestiä. Selaintestit avaavat myös haun vaiheet paikallisessa palvelussa ja esittelyn mobiilinäkymässä.

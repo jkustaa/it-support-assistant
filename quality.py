@@ -11,6 +11,9 @@ from workflow import Conflict
 def initialize(db):
     db.execute("""CREATE TABLE IF NOT EXISTS usage_counts(
       day TEXT PRIMARY KEY,hit INTEGER NOT NULL,miss INTEGER NOT NULL,handoff INTEGER NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS method_ratings(
+       day TEXT NOT NULL, method TEXT NOT NULL, yes INTEGER NOT NULL,no INTEGER NOT NULL,
+       PRIMARY KEY(day,method))""")
     db.execute("""CREATE TABLE IF NOT EXISTS ratings(
        day TEXT NOT NULL,article TEXT NOT NULL,yes INTEGER NOT NULL,no INTEGER NOT NULL,
        PRIMARY KEY(day,article))""")
@@ -30,7 +33,7 @@ class Ballots:
         self.items = {}
         self.lock = Lock()
 
-    def issue(self, session, sources):
+    def issue(self, session, sources, method="keyword"):
         now = monotonic()
         result = {}
         with self.lock:
@@ -40,7 +43,12 @@ class Ballots:
                 del self.items[next(iter(self.items))]
             for key, _, _ in sources[:10]:
                 token = token_urlsafe(24)
-                self.items[token] = (now + 900, sha256(session.encode()).digest(), key)
+                self.items[token] = (
+                    now + 900,
+                    sha256(session.encode()).digest(),
+                    key,
+                    method,
+                )
                 result[key] = token
         return result
 
@@ -68,7 +76,17 @@ class Ballots:
                ON CONFLICT(day,article) DO UPDATE SET yes=yes+excluded.yes,no=no+excluded.no""",
                 (item[2], helpful, 1 - helpful),
             )
+            db.execute(
+                """INSERT INTO method_ratings VALUES(date('now'),?,?,?)
+               ON CONFLICT(day,method) DO UPDATE SET yes=yes+excluded.yes,no=no+excluded.no""",
+                (item[3], helpful, 1 - helpful),
+            )
         return {}
+
+
+def by_method(db):
+    return db.execute("""SELECT method,SUM(yes),SUM(no) FROM method_ratings
+       WHERE day>=date('now','-89 days') GROUP BY method ORDER BY method""").fetchall()
 
 
 def count_reply(db, result):
@@ -161,6 +179,7 @@ def retention(db, days, apply=False):
 def after_backup(db, setting):
     with db:
         db.execute("DELETE FROM usage_counts WHERE day<date('now','-89 days')")
+        db.execute("DELETE FROM method_ratings WHERE day<date('now','-89 days')")
         db.execute("DELETE FROM ratings WHERE day<date('now','-89 days')")
     if setting:
         return retention(db, int(setting), apply=True)

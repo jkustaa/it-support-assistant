@@ -120,6 +120,48 @@ def check_strands():
         return passed
 
 
+def model_audit():
+    """Exercise retrieval and relevance decisions independently of keyword lookup."""
+    from unittest.mock import patch
+    from collections import Counter
+    import performance
+
+    totals = Counter(correct=0, wrong=0, missed=0, errors=0)
+    outcomes = Counter()
+    with (
+        closing(sqlite3.connect(":memory:")) as db,
+        patch("support.search", return_value=[]),
+        patch("finnish.clarify", return_value=None),
+    ):
+        support.initialize(db)
+        for query, expected in TRANSFER:
+            result = app.chat(db, [query], keyword_only=False)
+            method = result["method"]
+            outcomes[method] += 1
+            actual = result["sources"][0][0] if result["sources"] else None
+            if method in {"error", "busy"}:
+                totals["errors"] += 1
+            elif actual == expected:
+                totals["correct"] += 1
+            elif actual:
+                totals["wrong"] += 1
+            else:
+                totals["missed"] += 1
+    passed = totals["correct"] == len(TRANSFER)
+    print(
+        json.dumps(
+            dict(
+                total=len(TRANSFER),
+                **totals,
+                outcomes=outcomes,
+                stages=performance.snapshot(),
+                passed=passed,
+            )
+        )
+    )
+    return passed
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -143,7 +185,16 @@ if __name__ == "__main__":
         action="store_true",
         help="Run both real local models on a synthetic positive control",
     )
+    parser.add_argument(
+        "--model-audit",
+        action="store_true",
+        help="Measure the real semantic path on fixed synthetic paraphrases",
+    )
     args = parser.parse_args()
+    if args.model_audit:
+        if sum(vars(args).values()) != 1:
+            parser.error("--model-audit must be used alone")
+        raise SystemExit(not model_audit())
     if args.strands_check:
         if args.offline or args.gate or args.audit or args.transfer:
             parser.error("--strands-check must be used alone")

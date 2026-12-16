@@ -34,7 +34,7 @@ function choose(container, choices, submit) {
   for (const value of choices) {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = value;
+    b.textContent = tr(value);
     b.onclick = () => {
       line.remove();
       submit(value);
@@ -54,23 +54,23 @@ function servicePanel(root, api, staff) {
     close = document.createElement("button"),
     info = document.createElement("div");
   root.replaceChildren(notices, editor);
-  summary.textContent = "Häiriötiedotteen hallinta";
+  summary.textContent = tr("Häiriötiedotteen hallinta");
   editor.hidden = !staff;
   editor.append(summary);
   for (const [name, input, list] of [
-    ["Palvelu", service, catalog.services],
-    ["Tilanne", phase, catalog.phases],
-    ["Kesto", hours, [1, 4, 8]],
+    [tr("Palvelu"), service, catalog.services],
+    [tr("Tilanne"), phase, catalog.phases],
+    [tr("Kesto"), hours, [1, 4, 8]],
   ]) {
     const l = document.createElement("label");
-    l.textContent = name;
+    l.textContent = tr(name);
     for (const v of list)
-      input.add(new Option(input === hours ? v + " h" : v, v));
+      input.add(new Option(input === hours ? v + " h" : tr(v), v));
     l.append(input);
     editor.append(l);
   }
-  save.textContent = "Julkaise tiedote";
-  close.textContent = "Päätä häiriö";
+  save.textContent = tr("Julkaise tiedote");
+  close.textContent = tr("Päätä häiriö");
   editor.append(save, close, info);
   let items = [],
     busy = false;
@@ -81,7 +81,7 @@ function servicePanel(root, api, staff) {
     const row = active();
     phase.value = row?.[1] || catalog.phases[0];
     close.hidden = !row;
-    save.textContent = row ? "Päivitä tiedote" : "Julkaise tiedote";
+    save.textContent = row ? tr("Päivitä tiedote") : tr("Julkaise tiedote");
   }
   service.onchange = select;
   function render(data) {
@@ -95,12 +95,14 @@ function servicePanel(root, api, staff) {
         { dateStyle: "short", timeStyle: "short" },
       );
       line.textContent =
-        name +
+        tr(name) +
         " · " +
-        state +
-        " · Tiedote voimassa " +
+        tr(state) +
+        tr(" · Tiedote voimassa ") +
         when +
-        " asti. Jos ongelma koskee samaa palvelua, voit seurata tilannetta täällä.";
+        tr(
+          " asti. Jos ongelma koskee samaa palvelua, voit seurata tilannetta täällä.",
+        );
       notices.append(line);
     }
     select();
@@ -111,7 +113,7 @@ function servicePanel(root, api, staff) {
     try {
       render(await api("/incidents", {}));
     } catch {
-      notices.textContent = "Häiriötietoja ei voitu päivittää.";
+      notices.textContent = tr("Häiriötietoja ei voitu päivittää.");
     } finally {
       busy = false;
     }
@@ -128,8 +130,8 @@ function servicePanel(root, api, staff) {
     if (
       !confirm(
         (ending
-          ? "Päätetäänkö häiriö"
-          : "Julkaistaanko tiedote kaikille käyttäjille") +
+          ? tr("Päätetäänkö häiriö")
+          : tr("Julkaistaanko tiedote kaikille käyttäjille")) +
           " · " +
           data.service +
           "?",
@@ -139,10 +141,13 @@ function servicePanel(root, api, staff) {
     busy = true;
     try {
       render(await api("/incident", data));
-      info.textContent = ending ? "Tiedote poistettu." : "Tiedote julkaistu.";
+      info.textContent = ending
+        ? tr("Tiedote poistettu.")
+        : tr("Tiedote julkaistu.");
     } catch {
-      info.textContent =
-        "Tallennus epäonnistui. Sulje hallinta ja tarkista tilanne.";
+      info.textContent = tr(
+        "Tallennus epäonnistui. Sulje hallinta ja tarkista tilanne.",
+      );
     } finally {
       busy = false;
     }
@@ -201,7 +206,10 @@ function bundledMatches(raw) {
         Number(["KB-012", "KB-013"].includes(a)),
     );
 
-  return hits;
+  return hits.map(([id, title, keys, body]) => {
+    const [label, solution] = guideText(id, title, body);
+    return [id, label, keys, solution];
+  });
 }
 function watchDraft(input, excluded, enabled) {
   const box = document.getElementById("suggestion");
@@ -232,22 +240,24 @@ function rateArticle(parent, key, submit) {
   const line = document.createElement("span");
   line.className = "rating";
   line.setAttribute("role", "status");
-  line.append("Oliko ohje hyödyllinen? ");
+  line.append(tr("Oliko ohje hyödyllinen? "));
   for (const [name, helpful] of [
     ["Kyllä", true],
     ["Ei", false],
   ]) {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = name;
-    b.setAttribute("aria-label", key + " · " + name);
+    b.textContent = tr(name);
+    b.setAttribute("aria-label", key + " · " + tr(name));
     b.onclick = async () => {
-      line.replaceChildren("Lähetetään…");
+      line.replaceChildren(tr("Lähetetään…"));
       try {
         await submit(helpful);
-        line.textContent = "Kiitos palautteesta.";
+        line.textContent = tr("Kiitos palautteesta.");
       } catch {
-        line.textContent = "Palautetta ei voitu tallentaa. Voit silti jatkaa.";
+        line.textContent = tr(
+          "Palautetta ei voitu tallentaa. Voit silti jatkaa.",
+        );
       }
     };
     line.append(b);
@@ -258,31 +268,31 @@ function rateArticle(parent, key, submit) {
 // Render only fixed event labels. No prompts, hidden reasoning or raw model output.
 function showPath(parent, steps, outcome) {
   const labels = {
-    privacy: "Tunnisteiden peittosäännöt suoritettu",
-    demo: "Selain tarkisti viestin tunnisteiden varalta",
-    search: "Ohjepankin sanahaku",
-    strands: "Strands käynnisti paikallisen työnkulun",
-    embed: "Merkityshaku · Qwen Embedding",
-    review: "Sopivuuden tarkistus · Qwen 2.5",
-    keyword: "Ohje löytyi sanahaulla",
-    semantic: "Malli hyväksyi valmiin ohjeen",
-    weak: "Osuma jäi epäselväksi",
-    rejected: "Malli ei vahvistanut osumaa",
-    miss: "Ohjetta ei löytynyt",
-    clarify: "Tarvitaan yksi tarkennus",
-    handoff: "Siirto tukipyyntöön",
-    error: "Mallihaku keskeytyi",
-    busy: "Mallihaku on varattu",
+    privacy: tr("Tunnisteiden peittosäännöt suoritettu"),
+    demo: tr("Selain tarkisti viestin tunnisteiden varalta"),
+    search: tr("Ohjepankin sanahaku"),
+    strands: tr("Strands käynnisti paikallisen työnkulun"),
+    embed: tr("Merkityshaku · Qwen Embedding"),
+    review: tr("Sopivuuden tarkistus · Qwen 2.5"),
+    keyword: tr("Ohje löytyi sanahaulla"),
+    semantic: tr("Malli hyväksyi valmiin ohjeen"),
+    weak: tr("Osuma jäi epäselväksi"),
+    rejected: tr("Malli ei vahvistanut osumaa"),
+    miss: tr("Ohjetta ei löytynyt"),
+    clarify: tr("Tarvitaan yksi tarkennus"),
+    handoff: tr("Siirto tukipyyntöön"),
+    error: tr("Mallihaku keskeytyi"),
+    busy: tr("Mallihaku on varattu"),
   };
   const details = document.createElement("details");
   details.className = "lookupPath";
   const title = document.createElement("summary");
-  title.textContent = "Näytä haun vaiheet";
+  title.textContent = tr("Näytä haun vaiheet");
   const list = document.createElement("ol");
   for (const step of [...steps, outcome]) {
     if (!Object.hasOwn(labels, step)) continue;
     const item = document.createElement("li");
-    item.textContent = labels[step];
+    item.textContent = tr(labels[step]);
     list.append(item);
   }
   details.append(title, list);

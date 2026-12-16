@@ -23,6 +23,8 @@ from http.client import HTTPConnection, HTTPException
 
 from threading import Lock
 
+import bridge
+import performance
 import routing
 import quality
 import agents
@@ -46,10 +48,12 @@ def diagnostics():
             busy=LOCK.locked(),
             strands=os.getenv("SUPPORT_STRANDS") == "1",
             counts=dict(COUNTS),
+            stages=performance.snapshot(),
         )
 
 
 def measured_model(route, **body):
+    performance.model_call()
     with METRIC_LOCK:
         COUNTS[route] += 1
     return ollama(route, **body)
@@ -118,11 +122,21 @@ def chat(db, history, *, keyword_only=None):
     return result
 
 
+@performance.measure("privacy")
+def protect_history(history):
+    return [privacy.protect(text) for text in history]
+
+
+@performance.measure("search")
+def lookup(db, query):
+    return support.search(db, query)
+
+
 def resolve(db, history, keyword_only, stage):
-    history = [privacy.protect(text) for text in history]
+    history = protect_history(history)
     stage("privacy")
     query = history[-1]
-    matches = support.search(db, query)
+    matches = lookup(db, query)
     stage("search")
     followup = not matches and query.lower().strip(" .!?") in {
         "ei auttanut",
@@ -182,6 +196,7 @@ def resolve(db, history, keyword_only, stage):
         rows = library.rows(db)
         use_graph = os.getenv("SUPPORT_STRANDS") == "1"
 
+        @performance.measure("embed")
         def retrieve():
             if use_graph:
                 stage("strands")
@@ -196,6 +211,7 @@ def resolve(db, history, keyword_only, stage):
                 return None
             return ranked[0][1]
 
+        @performance.measure("review")
         def verify(candidate):
             stage("review")
             key, title, _, solution = candidate
@@ -224,13 +240,12 @@ def resolve(db, history, keyword_only, stage):
                     dict(role="user", content=query),
                 ],
             )
-            return candidate, result
+            return candidate, json.loads(result["message"]["content"])
 
         reviewed = routing.coordinate(retrieve, verify, strands=use_graph)
         if reviewed is None:
             return miss
-        (key, title, _, solution), result = reviewed
-        decision = json.loads(result["message"]["content"])
+        (key, title, _, solution), decision = reviewed
         if (
             isinstance(decision, dict)
             and set(decision) == {"relevant"}
@@ -273,6 +288,7 @@ def process(db, path, data, owner=None, scope=None):
             agents.statistics(db),
             clusters=agents.clusters(db),
             ratings=ratings,
+            by_method=quality.by_method(db),
             review=[key for key, yes, no in ratings if no >= 3 and no > yes],
             usage=quality.usage(db),
         )
@@ -301,6 +317,7 @@ def process(db, path, data, owner=None, scope=None):
 
 
 ASSETS = {
+    "/language.js": ("docs/language.js", "text/javascript"),
     "/transfer.js": ("transfer.js", "text/javascript"),
     "/catalog.js": ("docs/catalog.js", "text/javascript"),
     "/suggest.js": ("docs/suggest.js", "text/javascript"),
@@ -333,6 +350,9 @@ class Application:
         self.cookie = "__Host-support" if self.secure else "support_local"
         self.ballots = quality.Ballots()
         self.sessions = identity.Sessions()
+        self.digest = os.getenv("SUPPORT_API_SHA256", "")
+        if self.digest and not re.fullmatch("[a-f0-9]{64}", self.digest):
+            raise ValueError("Invalid API token digest")
         self.entra = entra.configured(self.origin)
 
     def session_cookie(self, token):
@@ -464,7 +484,7 @@ class Application:
                 pass  # A missed counter must not prevent assistance.
         if path == "/chat" and result["sources"]:
             result["receipts"] = self.ballots.issue(
-                env["HTTP_X_CSRF"], result["sources"]
+                env["HTTP_X_CSRF"], result["sources"], result["method"]
             )
         return result, []
 
@@ -480,6 +500,8 @@ class Application:
         path = env["PATH_INFO"]
         if env.get("HTTP_HOST") != self.origin.split("//")[1]:
             return reply("403 Forbidden")
+        if path.startswith(bridge.PREFIX):
+            return bridge.endpoint(env, self.digest, reply)
         if env["REQUEST_METHOD"] == "GET" and path == "/features":
             return reply(
                 "200 OK",

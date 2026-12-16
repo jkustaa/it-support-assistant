@@ -33,6 +33,7 @@ def demo(env, start):
         "demo.js",
         "catalog.js",
         "suggest.js",
+        "language.js",
     }:
         start("404 Not Found", [])
         return [b""]
@@ -155,7 +156,45 @@ class BrowserChecks(unittest.TestCase):
         self.click("IT-tuki")
         expect(p.get_by_role("button", name="Avoimet 6")).to_be_visible()
 
-    def login_local(self, role):
+    def test_english_demo(self):
+        p = self.visit(width=375)
+        p.once("dialog", lambda d: d.accept())
+        p.get_by_role("link", name="English").click()
+        self.click("Printer is not working")
+        expect(p.locator("#answer")).to_contain_text("Check the selected printer")
+        self.click("That did not help")
+        p.locator("#impact").fill("Work delayed")
+        p.locator("#tried").fill("Test page")
+        self.click("Confirm and create demo ticket")
+        expect(p.locator("#own")).to_contain_text("#1049 · New")
+        self.click("IT support")
+        p.locator(".preview summary").click()
+        for target in ["Jira", "ServiceNow"]:
+            self.click(target)
+            expect(p.locator(".preview pre")).to_contain_text('"sent": false')
+        expect(p.get_by_role("button", name="Open 7")).to_be_visible()
+        expect(p.get_by_role("combobox", name="Status", exact=True)).to_have_value(
+            "Uusi"
+        )
+        self.click("Take ticket #1048")
+        expect(p.get_by_role("button", name="Fill sample resolution")).to_be_visible()
+        self.assertTrue(
+            p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        )
+
+    def test_english_local(self):
+        p = self.login_local("requester", english=True)
+        self.click("Printer is not printing")
+        expect(p.locator("#log")).to_contain_text("Check the selected printer")
+        p.locator("#impact").fill("Waiting")
+        p.locator("#attempted").fill("Checked queue")
+        p.once("dialog", lambda d: d.accept())
+        self.click("Submit ticket")
+        expect(p.locator("#result")).to_contain_text("Saved as ticket")
+        self.click("My tickets")
+        expect(p.locator("#items")).to_contain_text("Printer is not printing")
+
+    def login_local(self, role, english=False):
         folder = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(patch.object(vault, "KEY", folder / "key"))
         self.enterContext(patch.object(vault, "DATABASE", folder / "test.db"))
@@ -166,6 +205,12 @@ class BrowserChecks(unittest.TestCase):
             support.initialize(db)
             identity.create(db, "demo", role, password, reset=False)
         p = self.visit(local=True)
+        if english:
+            p.get_by_role("link", name="English").click()
+            p.get_by_label("Username").fill("demo")
+            p.get_by_label("Password", exact=True).fill(password)
+            self.click("Sign in")
+            return p
         p.get_by_label("Käyttäjätunnus").fill("demo")
         p.get_by_label("Salasana", exact=True).fill(password)
         self.click("Kirjaudu")

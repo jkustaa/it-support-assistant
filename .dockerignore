@@ -22,6 +22,7 @@
 !desk.py
 !docs/
 docs/*
+!docs/language.js
 !docs/desk.js
 !docs/desk.css
 !docs/catalog.js
@@ -32,3 +33,5 @@ docs/*
 !guidepacks.py
 !transfer.js
 !routing.py
+!performance.py
+!bridge.py

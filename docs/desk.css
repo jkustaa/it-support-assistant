@@ -287,3 +287,29 @@ article {
     padding: 8px 3px;
   }
 }
+.preview {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d5e0ec;
+  background: white;
+  border-radius: 12px;
+}
+.preview summary {
+  cursor: pointer;
+  color: #154f77;
+  font-weight: 650;
+}
+.preview select {
+  max-width: 100%;
+}
+.preview pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #11443e;
+  background: #eef8f7;
+  border-radius: 8px;
+  padding: 0.8rem;
+}
+.preview pre:empty {
+  display: none;
+}

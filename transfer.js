@@ -50,11 +50,13 @@ async function unseal(file, pass) {
 function transferPanel(data) {
   const capabilities = data.transfer;
   if (!capabilities?.send && !capabilities?.receive) return;
-  action("Ohjeiden siirto", () => {
-    const request = openPanel("Ohjeiden siirto");
+  action(tr("Ohjeiden siirto"), () => {
+    const request = openPanel(tr("Ohjeiden siirto"));
     add(
       "small",
-      "Käytä erillistä vähintään 16 merkin salasanaa. Toimita se eri kanavalla kuin paketti. Älä käytä kirjautumissalasanaa.",
+      tr(
+        "Käytä erillistä vähintään 16 merkin salasanaa. Toimita se eri kanavalla kuin paketti. Älä käytä kirjautumissalasanaa.",
+      ),
     );
     const input = (label, type) => {
       const node = add("input", "", add("label", label));
@@ -72,11 +74,11 @@ function transferPanel(data) {
       return select;
     };
     if (capabilities.receive) {
-      add("h3", "Vastaanota allekirjoitettu paketti");
-      const upload = input("Ohjepaketti", "file");
+      add("h3", tr("Vastaanota allekirjoitettu paketti"));
+      const upload = input(tr("Ohjepaketti"), "file");
       upload.accept = ".itkb";
-      const secret = input("Paketin salasana", "password");
-      action("Tarkista allekirjoitus ja sisältö", async () => {
+      const secret = input(tr("Paketin salasana"), "password");
+      action(tr("Tarkista allekirjoitus ja sisältö"), async () => {
         const pass = secret.value;
         secret.value = "";
         try {
@@ -84,25 +86,35 @@ function transferPanel(data) {
           if (request !== generation) return;
           const review = await post("/pack-review", { package: pack });
           if (request !== generation) return;
-          const screen = openPanel("Hyväksy ohjeet");
-          add("small", "Luotettu allekirjoitusavain · " + review.sender);
+          const screen = openPanel(tr("Hyväksy ohjeet"));
+          add("small", tr("Luotettu allekirjoitusavain · ") + review.sender);
           add(
             "p",
-            "Tarkista jokainen ohje. Hyväksy vain kaikille kirjautuneille sopivat ohjeet. Valinta on voimassa 10 minuuttia.",
+            tr(
+              "Tarkista jokainen ohje. Hyväksy vain kaikille kirjautuneille sopivat ohjeet. Valinta on voimassa 10 minuuttia.",
+            ),
           );
           const choices = review.rows.map((r) =>
             check(
               r.title,
-              r.keywords + " · Vanhenee " + r.expires + " UTC\n" + r.solution,
+              r.keywords +
+                tr(" · Vanhenee ") +
+                r.expires +
+                " UTC\n" +
+                r.solution,
             ),
           );
-          action("Hyväksy valitut ohjeet", async () => {
+          action(tr("Hyväksy valitut ohjeet"), async () => {
             const selection = choices.flatMap((c, i) => (c.checked ? [i] : []));
             if (!selection.length) {
-              statusLine.textContent = "Valitse vähintään yksi ohje.";
+              statusLine.textContent = tr("Valitse vähintään yksi ohje.");
               return;
             }
-            if (!confirm("Lisätäänkö tarkistetut ohjeet kaikille käyttäjille?"))
+            if (
+              !confirm(
+                tr("Lisätäänkö tarkistetut ohjeet kaikille käyttäjille?"),
+              )
+            )
               return;
             const result = await post("/pack-accept", {
               package: pack,
@@ -112,22 +124,25 @@ function transferPanel(data) {
               confirmed: true,
             });
             if (screen === generation) {
-              openPanel("Ohjeet tuotu");
-              add("p", "Lisättyjä ohjeita " + result.count);
+              openPanel(tr("Ohjeet tuotu"));
+              add("p", tr("Lisättyjä ohjeita ") + result.count);
             }
           }).className = "primary";
         } catch {
           if (request === generation)
-            statusLine.textContent =
-              "Pakettia ei hyväksytty. Tarkista tiedosto, salasana, voimassaolo ja lähettäjän luottamus.";
+            statusLine.textContent = tr(
+              "Pakettia ei hyväksytty. Tarkista tiedosto, salasana, voimassaolo ja lähettäjän luottamus.",
+            );
         }
       });
     }
     if (capabilities.send) {
-      add("h3", "Jaa hyväksyttyjä lisäohjeita");
+      add("h3", tr("Jaa hyväksyttyjä lisäohjeita"));
       add(
         "small",
-        "Valitse 1–20 ohjetta. Vienti sisältää otsikon, hakusanat, ratkaisun ja vanhenemispäivän. Tarkista jakamisoikeus.",
+        tr(
+          "Valitse 1–20 ohjetta. Vienti sisältää otsikon, hakusanat, ratkaisun ja vanhenemispäivän. Tarkista jakamisoikeus.",
+        ),
       );
       const choices = data.cards
         .filter((r) => !r[6])
@@ -136,12 +151,12 @@ function transferPanel(data) {
           check(title, keywords + " · " + expires + " UTC\n" + solution),
         ]);
       if (!choices.length) {
-        add("p", "Ei voimassa olevia lisäohjeita.");
+        add("p", tr("Ei voimassa olevia lisäohjeita."));
         return;
       }
-      const password = input("Uusi pakettisalasana", "password");
-      const again = input("Vahvista pakettisalasana", "password");
-      action("Lataa salattu paketti", async () => {
+      const password = input(tr("Uusi pakettisalasana"), "password");
+      const again = input(tr("Vahvista pakettisalasana"), "password");
+      action(tr("Lataa salattu paketti"), async () => {
         const pass = password.value,
           ids = choices.filter(([, c]) => c.checked).map(([id]) => id);
         if (
@@ -150,13 +165,14 @@ function transferPanel(data) {
           pass.trim().length < 16 ||
           pass !== again.value
         ) {
-          statusLine.textContent =
-            "Tarkista ohjeiden määrä ja salasanojen pituus ja vastaavuus.";
+          statusLine.textContent = tr(
+            "Tarkista ohjeiden määrä ja salasanojen pituus ja vastaavuus.",
+          );
           return;
         }
         if (
           !confirm(
-            "Vahvistatko jakamisoikeudet ja valittujen ohjeiden sisällön?",
+            tr("Vahvistatko jakamisoikeudet ja valittujen ohjeiden sisällön?"),
           )
         )
           return;
@@ -175,40 +191,42 @@ function csvCell(value) {
   return '"' + s.replaceAll('"', '""') + '"';
 }
 function renderReport(data) {
-  const title = byId("brand").textContent + " · Tukipyynnöt";
+  const title = byId("brand").textContent + tr(" · Tukipyynnöt");
   const labels = [
-    "Numero",
-    "Luotu UTC",
-    "Ongelma",
-    "Prioriteetti",
-    "Tila",
-    "Ratkaistu UTC",
-    "Ratkaisu",
-    "Palvelutaso",
+    tr("Numero"),
+    tr("Luotu UTC"),
+    tr("Ongelma"),
+    tr("Prioriteetti"),
+    tr("Tila"),
+    tr("Ratkaistu UTC"),
+    tr("Ratkaisu"),
+    tr("Palvelutaso"),
   ];
   const rows = data.items;
   if (!rows.length) {
-    add("p", "Ei pyyntöjä valituilla rajauksilla.");
+    add("p", tr("Ei pyyntöjä valituilla rajauksilla."));
     return;
   }
   const note =
     rows.length +
-    " pyyntöä" +
+    tr(" pyyntöä") +
     (data.more
-      ? " · Näytetään vain 200 uusinta. Rajaa hakua tarvittaessa."
+      ? tr(" · Näytetään vain 200 uusinta. Rajaa hakua tarvittaessa.")
       : "");
   add("p", note);
   add(
     "small",
-    "Raportti sisältää ongelman ja ratkaisun. Säilytä ladattu tiedosto suojatussa paikassa. Sisäiset merkinnät eivät sisälly raporttiin.",
+    tr(
+      "Raportti sisältää ongelman ja ratkaisun. Säilytä ladattu tiedosto suojatussa paikassa. Sisäiset merkinnät eivät sisälly raporttiin.",
+    ),
   );
-  action("Lataa CSV", () => {
+  action(tr("Lataa CSV"), () => {
     const csv = [labels, ...rows]
       .map((row) => row.map(csvCell).join(";"))
       .join("\r\n");
     downloadFile("\ufeff" + csv, "text/csv;charset=utf-8", "tukipyynnot.csv");
   });
-  action("Tulosta tai tallenna PDF", () => {
+  action(tr("Tulosta tai tallenna PDF"), () => {
     const output = byId("printReport");
     output.replaceChildren();
     add("h1", title, output);
@@ -229,7 +247,7 @@ function renderReport(data) {
       "#" + row[0] + " · " + row[4] + " · " + row[2].slice(0, 60),
       preview,
     );
-    add("p", row[2] + "\n" + (row[6] || "Ei ratkaisua"), preview);
+    add("p", row[2] + "\n" + (row[6] || tr("Ei ratkaisua")), preview);
   }
 }
 window.addEventListener("afterprint", () =>

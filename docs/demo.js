@@ -117,6 +117,59 @@ function simulation() {
       "Palautettu oikea skannausprofiili ja testattu.",
     ],
   ];
+  if (typeof english !== "undefined" && english) {
+    const samples = [
+      [
+        "Remote access failed",
+        "Sales cannot open a proposal from home.",
+        "Internet is working. Restarted the VPN app.",
+      ],
+      [
+        "Shipping labels stuck in queue",
+        "Dispatch is blocked.",
+        "Checked printer status.",
+      ],
+      [
+        "Wi-Fi drops on the second floor",
+        "Two meeting rooms offline.",
+        "Arranged a backup connection.",
+      ],
+      ["No camera image", "No video in meetings.", "Restarted the app."],
+      [
+        "Calendar sharing",
+        "New team needs a shared calendar.",
+        "Checked permissions.",
+      ],
+      [
+        "Second monitor blank",
+        "One workstation has only one display.",
+        "Replaced cable.",
+      ],
+      [
+        "No audio on test call",
+        "One user cannot hear audio.",
+        "Connected headphones.",
+        "Changed audio device and verified the test call.",
+      ],
+      [
+        "Workstation update",
+        "Spare computer needed for onboarding.",
+        "Checked disk space.",
+        "Updated and restarted.",
+      ],
+      [
+        "Scanner cannot start",
+        "Invoice processing delayed.",
+        "Checked connection.",
+        "Restored the scanning profile and tested.",
+      ],
+    ];
+    cases.forEach((row, i) => {
+      const [issue, ...fields] = samples[i];
+      row[0] = issue;
+      row.splice(6, fields.length, ...fields);
+    });
+  }
   const tickets = cases.map(
     (
       [
@@ -271,23 +324,25 @@ else {
       text(
         $("own"),
         "p",
-        "Sinulla ei ole vielä pyyntöjä. Kun vahvistat luonnoksen, näet täällä sen tilan ja tuen vastauksen.",
+        tr(
+          "Sinulla ei ole vielä pyyntöjä. Kun vahvistat luonnoksen, näet täällä sen tilan ja tuen vastauksen.",
+        ),
       );
     if (!ids.length) {
       const steps = text($("own"), "ol", "", "guideSteps");
       for (const line of [
-        "Kokeile hakua tai tee pyyntö suoraan.",
-        "Tarkista luonnos ja vahvista pyyntö.",
-        "Vaihda IT-tukeen ja kirjaa ratkaisu.",
+        tr("Kokeile hakua tai tee pyyntö suoraan."),
+        tr("Tarkista luonnos ja vahvista pyyntö."),
+        tr("Vaihda IT-tukeen ja kirjaa ratkaisu."),
       ])
         text(steps, "li", line);
     }
     for (const id of ids) {
       const t = await api("/case", { id });
       const box = text($("own"), "section", "");
-      text(box, "b", "#" + id + " · " + t.state);
+      text(box, "b", "#" + id + " · " + tr(t.state));
       text(box, "p", t.issue);
-      if (t.resolution) text(box, "p", "IT-tuen vastaus: " + t.resolution);
+      if (t.resolution) text(box, "p", tr("IT-tuen vastaus: ") + t.resolution);
     }
   }
   const services = servicePanel($("services"), api, false);
@@ -296,14 +351,18 @@ else {
     services.mode(staff);
     $("summary").hidden = !staff;
     $("summary").textContent = ratings.size
-      ? "Tämän kokeilun palaute · " +
+      ? tr("Tämän kokeilun palaute · ") +
         [...ratings]
           .map(
             ([key, counts]) =>
-              key + " hyödyllinen " + counts[0] + ", ei auttanut " + counts[1],
+              key +
+              tr(" hyödyllinen ") +
+              counts[0] +
+              tr(", ei auttanut ") +
+              counts[1],
           )
           .join(" · ")
-      : "Ei ohjepalautetta tässä kokeilussa.";
+      : tr("Ei ohjepalautetta tässä kokeilussa.");
     $("self").hidden = staff;
     $("workspace").hidden = !staff;
     $("user").setAttribute("aria-pressed", String(!staff));
@@ -345,7 +404,7 @@ else {
   }
   $("direct").onclick = draft;
   $("cancel").onclick = () => {
-    if (confirm("Hylätäänkö luonnos ja keskustelu?")) closeDraft();
+    if (confirm(tr("Hylätäänkö luonnos ja keskustelu?"))) closeDraft();
   };
   $("clear").onclick = () => {
     reset();
@@ -353,7 +412,7 @@ else {
   };
   $("ok").onclick = () => {
     reset();
-    say("Asia kunnossa. Keskustelu tyhjennettiin eikä pyyntöä luotu.");
+    say(tr("Asia kunnossa. Keskustelu tyhjennettiin eikä pyyntöä luotu."));
   };
   $("help").onclick = draft;
   $("examples").onclick = (e) => {
@@ -367,7 +426,7 @@ else {
     const raw = $("message").value.trim();
     if (!raw) return;
     if (sensitive.test(raw)) {
-      say("Poista mahdolliset tunnisteet ja salaisuudet ennen jatkamista.");
+      say(tr("Poista mahdolliset tunnisteet ja salaisuudet ennen jatkamista."));
       return;
     }
     const q = raw
@@ -405,7 +464,7 @@ else {
       if (prompt) {
         misses = 1;
         showPath($("answer"), ["demo", "search"], "clarify");
-        const box = say(prompt[1], "clarify");
+        const box = say(tr(prompt[1]), "clarify");
         choose(box, prompt[2], (v) => {
           $("message").value = v;
           $("ask").requestSubmit();
@@ -417,11 +476,13 @@ else {
     const fresh = hits.filter(([id]) => !seen.has(id));
     if (!fresh.length) {
       if (hits.length || ++misses >= 2) {
-        say("Siirrytään tukipyyntöön. Tarkista ongelman kuvaus.");
+        say(tr("Siirrytään tukipyyntöön. Tarkista ongelman kuvaus."));
         return draft();
       }
       say(
-        "En löytänyt ohjetta. Kerro laitteen tai sovelluksen nimi tai tee tukipyyntö.",
+        tr(
+          "En löytänyt ohjetta. Kerro laitteen tai sovelluksen nimi tai tee tukipyyntö.",
+        ),
       );
       return;
     }
@@ -431,7 +492,7 @@ else {
       seen.add(id);
       const box = say(id + " · " + title + "\n" + body);
       const why = document.createElement("small");
-      why.textContent = " Osuma löytyi hakusanoilla ilman kielimallia.";
+      why.textContent = tr(" Osuma löytyi hakusanoilla ilman kielimallia.");
       box.append(why);
       rateArticle(box, id, (helpful) => {
         const counts = ratings.get(id) || [0, 0];
@@ -444,7 +505,7 @@ else {
     e.preventDefault();
     const fields = ["issue", "impact", "tried"].map((k) => $(k).value.trim());
     if (fields.some((s) => !s || sensitive.test(s))) {
-      $("notice").textContent = "Täytä kaikki kentät ja poista tunnisteet.";
+      $("notice").textContent = tr("Täytä kaikki kentät ja poista tunnisteet.");
       return;
     }
     const [issue, impact, attempted] = fields;
@@ -460,13 +521,13 @@ else {
     closeDraft();
     await own();
     $("notice").textContent =
-      "Pyyntö #" +
+      tr("Pyyntö #") +
       result.id +
-      " luotiin esittelyyn. Vaihda IT-tukeen ja avaa pyyntö työjonosta.";
+      tr(" luotiin esittelyyn. Vaihda IT-tukeen ja avaa pyyntö työjonosta.");
     $("request").scrollIntoView({ block: "nearest" });
   };
   own();
   $("reset").onclick = () => {
-    if (confirm("Palautetaanko alkuperäiset esimerkit?")) location.reload();
+    if (confirm(tr("Palautetaanko alkuperäiset esimerkit?"))) location.reload();
   };
 }

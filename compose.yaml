@@ -8,6 +8,8 @@ services:
       - keys:/keys
       - backups:/copies
     environment:
+      SUPPORT_API_SHA256: "${SUPPORT_API_SHA256:-}"
+      SUPPORT_KEYWORD_ONLY: "${SUPPORT_KEYWORD_ONLY:-1}"
       SUPPORT_WEB: "0"
       SUPPORT_DOCKER_OLLAMA: "${SUPPORT_DOCKER_OLLAMA:-0}"
     read_only: true

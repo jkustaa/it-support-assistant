@@ -1,0 +1,334 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "IT Support Assistant · Julkiset ohjeet",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "security": [
+    {
+      "token": []
+    }
+  ],
+  "paths": {
+    "/guides": {
+      "get": {
+        "operationId": "listGuides",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "enum": [
+                          "KB-001",
+                          "KB-002",
+                          "KB-003",
+                          "KB-004",
+                          "KB-005",
+                          "KB-006",
+                          "KB-007",
+                          "KB-008",
+                          "KB-009",
+                          "KB-010",
+                          "KB-011",
+                          "KB-012",
+                          "KB-013",
+                          "KB-014",
+                          "KB-015",
+                          "KB-016",
+                          "KB-017",
+                          "KB-018",
+                          "KB-019",
+                          "KB-020",
+                          "KB-021",
+                          "KB-022",
+                          "KB-023",
+                          "KB-024"
+                        ]
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Bearer token required"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/guides/{id}": {
+      "get": {
+        "operationId": "readGuide",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": [
+                        "KB-001",
+                        "KB-002",
+                        "KB-003",
+                        "KB-004",
+                        "KB-005",
+                        "KB-006",
+                        "KB-007",
+                        "KB-008",
+                        "KB-009",
+                        "KB-010",
+                        "KB-011",
+                        "KB-012",
+                        "KB-013",
+                        "KB-014",
+                        "KB-015",
+                        "KB-016",
+                        "KB-017",
+                        "KB-018",
+                        "KB-019",
+                        "KB-020",
+                        "KB-021",
+                        "KB-022",
+                        "KB-023",
+                        "KB-024"
+                      ]
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "solution": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title",
+                    "solution"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Bearer token required"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "KB-001",
+                "KB-002",
+                "KB-003",
+                "KB-004",
+                "KB-005",
+                "KB-006",
+                "KB-007",
+                "KB-008",
+                "KB-009",
+                "KB-010",
+                "KB-011",
+                "KB-012",
+                "KB-013",
+                "KB-014",
+                "KB-015",
+                "KB-016",
+                "KB-017",
+                "KB-018",
+                "KB-019",
+                "KB-020",
+                "KB-021",
+                "KB-022",
+                "KB-023",
+                "KB-024"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/simulations": {
+      "post": {
+        "operationId": "simulate",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "target": {
+                      "type": "string",
+                      "enum": [
+                        "jira",
+                        "servicenow"
+                      ]
+                    },
+                    "guide_id": {
+                      "type": "string",
+                      "enum": [
+                        "KB-001",
+                        "KB-002",
+                        "KB-003",
+                        "KB-004",
+                        "KB-005",
+                        "KB-006",
+                        "KB-007",
+                        "KB-008",
+                        "KB-009",
+                        "KB-010",
+                        "KB-011",
+                        "KB-012",
+                        "KB-013",
+                        "KB-014",
+                        "KB-015",
+                        "KB-016",
+                        "KB-017",
+                        "KB-018",
+                        "KB-019",
+                        "KB-020",
+                        "KB-021",
+                        "KB-022",
+                        "KB-023",
+                        "KB-024"
+                      ]
+                    },
+                    "simulation": {
+                      "const": true
+                    },
+                    "sent": {
+                      "const": false
+                    },
+                    "payload": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "target",
+                    "guide_id",
+                    "simulation",
+                    "sent",
+                    "payload"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Bearer token required"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "target": {
+                    "type": "string",
+                    "enum": [
+                      "jira",
+                      "servicenow"
+                    ]
+                  },
+                  "guide_id": {
+                    "type": "string",
+                    "enum": [
+                      "KB-001",
+                      "KB-002",
+                      "KB-003",
+                      "KB-004",
+                      "KB-005",
+                      "KB-006",
+                      "KB-007",
+                      "KB-008",
+                      "KB-009",
+                      "KB-010",
+                      "KB-011",
+                      "KB-012",
+                      "KB-013",
+                      "KB-014",
+                      "KB-015",
+                      "KB-016",
+                      "KB-017",
+                      "KB-018",
+                      "KB-019",
+                      "KB-020",
+                      "KB-021",
+                      "KB-022",
+                      "KB-023",
+                      "KB-024"
+                    ]
+                  }
+                },
+                "required": [
+                  "target",
+                  "guide_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -58,6 +58,7 @@ class VaultTests(unittest.TestCase):
             db.execute("DROP TABLE ticket_events")
             db.execute("DROP TABLE devices")
             for table in (
+                "method_ratings",
                 "ratings",
                 "vocabulary",
                 "retired",

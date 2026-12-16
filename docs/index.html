@@ -14,6 +14,7 @@
     />
     <title>IT Support Assistant · Kokeile käyttäjänä ja tukihenkilönä</title>
     <link rel="stylesheet" href="demo.css" />
+    <script defer src="language.js"></script>
     <script defer src="desk.js"></script>
     <script defer src="catalog.js"></script>
     <script defer src="suggest.js"></script>
@@ -52,6 +53,7 @@
         keksittyjä tietoja.
       </div>
       <nav aria-label="Kokeile eri rooleja">
+        <a id="languageSwitch" href="?lang=en">English</a>
         <button id="user" aria-pressed="true">Käyttäjä</button
         ><button id="staff" aria-pressed="false">IT-tuki</button>
       </nav>
@@ -173,7 +175,7 @@
       >
     </main>
     <footer>
-      IT Support Assistant 1.2.0 · Selainharjoitus ilman palvelinta tai
+      IT Support Assistant 1.3.0 · Selainharjoitus ilman palvelinta tai
       kielimallia.
       <a
         href="https://github.com/jkustaa/it-support-assistant/blob/main/SECURITY.md"

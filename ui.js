@@ -114,13 +114,15 @@ document.addEventListener("pointerdown", touch);
 function passwordScreen() {
   nav.hidden = main.hidden = login.hidden = true;
   gate.hidden = byId("change").hidden = false;
-  notice.textContent = "Aseta uusi salasana ja kirjaudu uudelleen.";
+  notice.textContent = tr("Aseta uusi salasana ja kirjaudu uudelleen.");
   byId("newPassword").focus();
 }
 byId("passwordButton").onclick = () => {
   if (
     confirm(
-      "Salasanan vaihto sulkee työtilan ja hävittää luonnokset. Jatketaanko?",
+      tr(
+        "Salasanan vaihto sulkee työtilan ja hävittää luonnokset. Jatketaanko?",
+      ),
     )
   )
     passwordScreen();
@@ -129,14 +131,14 @@ byId("change").onsubmit = async (e) => {
   e.preventDefault();
   const password = byId("newPassword").value;
   if (password !== byId("repeat").value) {
-    notice.textContent = "Salasanat eivät täsmää.";
+    notice.textContent = tr("Salasanat eivät täsmää.");
     return;
   }
   try {
     await post("/password", { password });
     location.reload();
   } catch {
-    notice.textContent = "Vaihto epäonnistui. Valitse uusi salasana.";
+    notice.textContent = tr("Vaihto epäonnistui. Valitse uusi salasana.");
   }
 };
 login.onsubmit = async (e) => {
@@ -158,8 +160,8 @@ login.onsubmit = async (e) => {
     key = "";
     notice.textContent =
       err.message === "429"
-        ? "Liian monta yritystä. Odota minuutti."
-        : "Kirjautuminen epäonnistui.";
+        ? tr("Liian monta yritystä. Odota minuutti.")
+        : tr("Kirjautuminen epäonnistui.");
   } finally {
     button.disabled = false;
   }
@@ -219,14 +221,15 @@ chatForm.onsubmit = async (e) => {
     const safe = await post("/mask", { text });
     if (safe.text !== text) {
       msg.value = safe.text;
-      busy.textContent =
-        "Tunnistetietoja peitettiin. Tarkista viesti ja lähetä uudelleen.";
+      busy.textContent = tr(
+        "Tunnistetietoja peitettiin. Tarkista viesti ja lähetä uudelleen.",
+      );
       send.disabled = false;
       return;
     }
   } catch {
     send.disabled = false;
-    busy.textContent = "Tarkistus epäonnistui.";
+    busy.textContent = tr("Tarkistus epäonnistui.");
     return;
   }
   logBox.querySelector(".clarify")?.remove();
@@ -242,7 +245,7 @@ chatForm.onsubmit = async (e) => {
   msg.value = "";
   bubble(text, "me");
   send.disabled = true;
-  busy.textContent = "Haen sopivaa ohjetta…";
+  busy.textContent = tr("Haen sopivaa ohjetta…");
   try {
     const data = await post("/chat", { history: messages.slice(-8) });
     showPath(
@@ -252,7 +255,7 @@ chatForm.onsubmit = async (e) => {
     );
     if (data.choices) {
       misses = 1;
-      const box = bubble(data.answer, "clarify");
+      const box = bubble(tr(data.answer), "clarify");
       choose(box, data.choices, (v) => {
         msg.value = v;
         chatForm.requestSubmit();
@@ -274,8 +277,10 @@ chatForm.onsubmit = async (e) => {
     if (data.handoff || (data.sources.length && !fresh.length) || misses >= 2) {
       bubble(
         saved
-          ? "Tukipyyntö on jo tallennettu. Voit muokata sitä Tukipyynnöt-näkymässä."
-          : "Siirry tukipyyntöön ja kirjaa, mitä olet jo kokeillut.",
+          ? tr(
+              "Tukipyyntö on jo tallennettu. Voit muokata sitä Tukipyynnöt-näkymässä.",
+            )
+          : tr("Siirry tukipyyntöön ja kirjaa, mitä olet jo kokeillut."),
       );
       chatForm.hidden = true;
       if (!browsing && !saved) impact.focus();
@@ -283,18 +288,19 @@ chatForm.onsubmit = async (e) => {
     }
     clearHint();
     fresh.forEach(([id]) => seen.add(id));
-    const reply = bubble(data.answer);
+    const reply = bubble(tr(data.answer));
     if (fresh.length)
       add(
         "small",
         data.method === "semantic"
-          ? " Paikallinen Qwen arvioi valmiin ohjeen sopivaksi."
-          : " Osuma löytyi hakusanoilla ilman kielimallia.",
+          ? tr(" Paikallinen Qwen arvioi valmiin ohjeen sopivaksi.")
+          : tr(" Osuma löytyi hakusanoilla ilman kielimallia."),
         reply,
       );
     byId("feedback").hidden = !fresh.length || Boolean(saved);
     for (const [key, title, solution] of fresh) {
-      const box = bubble(key + " · " + title + "\n" + solution, "source");
+      const [label, body] = guideText(key, title, solution);
+      const box = bubble(key + " · " + label + "\n" + body, "source");
       const receipt = data.receipts?.[key];
       if (receipt)
         rateArticle(box, key, (helpful) =>
@@ -303,7 +309,7 @@ chatForm.onsubmit = async (e) => {
     }
     logBox.scrollTop = logBox.scrollHeight;
   } catch {
-    bubble("Yhteys paikalliseen palvelimeen epäonnistui.");
+    bubble(tr("Yhteys paikalliseen palvelimeen epäonnistui."));
   } finally {
     busy.textContent = "";
     send.disabled = false;
@@ -329,7 +335,7 @@ function discard() {
     !pending &&
     (!editing ||
       values().every((v, i) => v === editing.fields[i]) ||
-      confirm("Hylätäänkö tallentamattomat muutokset?"))
+      confirm(tr("Hylätäänkö tallentamattomat muutokset?")))
   );
 }
 const draftHint = hint.textContent;
@@ -342,13 +348,17 @@ function show(list) {
   ticket.hidden = list;
   editing = null;
   result.textContent = list ? "" : saved || "";
-  heading.textContent = list ? "Valitse tukipyyntö" : "Tukipyyntöluonnos";
+  heading.textContent = list
+    ? tr("Valitse tukipyyntö")
+    : tr("Tukipyyntöluonnos");
   hint.textContent = list
     ? role === "requester"
-      ? "Näet vain omat pyyntösi."
-      : "Avaa pyyntö luettelosta tarkastelua ja muokkaamista varten."
+      ? tr("Näet vain omat pyyntösi.")
+      : tr("Avaa pyyntö luettelosta tarkastelua ja muokkaamista varten.")
     : draftHint;
-  save.textContent = list ? "Tallenna muutokset" : "Tallenna tukipyyntö";
+  save.textContent = list
+    ? tr("Tallenna muutokset")
+    : tr("Tallenna tukipyyntö");
   fill(list ? empty : draft, Boolean(!list && saved));
 }
 home.onclick = () => {
@@ -372,20 +382,20 @@ async function loadList(append = false) {
     });
     const t = data.totals;
     byId("totals").textContent =
-      "Kaikki pyynnöt · Avoinna " +
+      tr("Kaikki pyynnöt · Avoinna ") +
       t.active +
-      " · Myöhässä " +
+      tr(" · Myöhässä ") +
       t.overdue +
-      " · Ajallaan ratkaistu " +
+      tr(" · Ajallaan ratkaistu ") +
       t.ontime +
       "/" +
       t.resolved;
     byId("snapshot").textContent =
-      "Ratkaisuaika · tarkistettu " +
+      tr("Ratkaisuaika · tarkistettu ") +
       new Date().toLocaleTimeString("fi-FI") +
-      " · Päivitä saadaksesi uusimman tilanteen";
+      tr(" · Päivitä saadaksesi uusimman tilanteen");
     if (!data.items.length && !append)
-      items.textContent = "Ei tallennettuja tukipyyntöjä.";
+      items.textContent = tr("Ei tallennettuja tukipyyntöjä.");
     for (const [
       id,
       date,
@@ -399,7 +409,14 @@ async function loadList(append = false) {
       const b = document.createElement("button"),
         meta = document.createElement("small");
       meta.textContent =
-        "#" + id + " · " + priority + " · " + phase + " · " + sla;
+        "#" +
+        id +
+        " · " +
+        priority +
+        " · " +
+        tr(phase) +
+        " · " +
+        sla.split(" · ").map(tr).join(" · ");
       if (/^(Ylittynyt|Myöhässä)/.test(sla)) meta.className = "late";
       b.append(meta, title);
       if (solution) {
@@ -414,19 +431,19 @@ async function loadList(append = false) {
           editing = { ...(await post("/ticket", { id })), id };
           for (const row of items.children)
             row.classList.toggle("active", row === b);
-          heading.textContent = "Tukipyyntö #" + id;
+          heading.textContent = tr("Tukipyyntö #") + id;
           hint.textContent =
-            "Luotu " +
+            tr("Luotu ") +
             date +
-            " UTC · Versio " +
+            tr(" UTC · Versio ") +
             editing.revision +
-            (closed ? " · Ratkaistu " + closed + " UTC" : "");
+            (closed ? tr(" · Ratkaistu ") + closed + " UTC" : "");
           ticket.hidden = false;
           fill(editing.fields);
           result.textContent = "";
           issue.focus();
         } catch {
-          result.textContent = "Pyyntöä ei voitu avata.";
+          result.textContent = tr("Pyyntöä ei voitu avata.");
         } finally {
           pending = false;
         }
@@ -436,7 +453,9 @@ async function loadList(append = false) {
     }
     more.hidden = !data.more;
   } catch {
-    result.textContent = "Haku epäonnistui. Tarkista palvelin ja käyttöavain.";
+    result.textContent = tr(
+      "Haku epäonnistui. Tarkista palvelin ja käyttöavain.",
+    );
   } finally {
     pending = false;
   }
@@ -479,7 +498,7 @@ ticket.onsubmit = async (e) => {
       .some((v) => !v.trim()) ||
     (resolution.required && !resolution.value.trim())
   ) {
-    result.textContent = "Täytä kaikki näkyvät kentät.";
+    result.textContent = tr("Täytä kaikki näkyvät kentät.");
     return;
   }
   pending = true;
@@ -488,12 +507,13 @@ ticket.onsubmit = async (e) => {
     const check = await post("/assist", ticketData());
     if (!unchanged(before)) return;
     if (applyMasks(check)) {
-      result.textContent =
-        "Tietoja peitettiin. Tarkista kentät ja vahvista uudelleen.";
+      result.textContent = tr(
+        "Tietoja peitettiin. Tarkista kentät ja vahvista uudelleen.",
+      );
       return;
     }
   } catch {
-    result.textContent = "Tarkistus epäonnistui.";
+    result.textContent = tr("Tarkistus epäonnistui.");
     return;
   } finally {
     pending = false;
@@ -502,12 +522,12 @@ ticket.onsubmit = async (e) => {
     !confirm(
       editing
         ? (editing.fields[4] === "Ratkaistu" && !resolution.required
-            ? "Avaaminen poistaa aiemman ratkaisun ja ratkaisuajan. "
+            ? tr("Avaaminen poistaa aiemman ratkaisun ja ratkaisuajan. ")
             : "") +
-            "Tallennetaanko muutokset pyyntöön #" +
+            tr("Tallennetaanko muutokset pyyntöön #") +
             editing.id +
             "?"
-        : "Tallennetaanko tiedot tukirekisteriin?",
+        : tr("Tallennetaanko tiedot tukirekisteriin?"),
     )
   )
     return;
@@ -524,24 +544,26 @@ ticket.onsubmit = async (e) => {
     if (editing) {
       editing = null;
       ticket.hidden = true;
-      heading.textContent = "Muutokset tallennettu";
-      hint.textContent = "Tukipyyntö #" + data.id;
+      heading.textContent = tr("Muutokset tallennettu");
+      hint.textContent = tr("Tukipyyntö #") + data.id;
       result.textContent = "";
       pending = false;
       await loadList();
     } else {
       saved =
-        "Tallennettu numerolla #" +
+        tr("Tallennettu numerolla #") +
         data.id +
-        ". Tuki näkee pyynnön rekisterissä.";
+        tr(". Tuki näkee pyynnön rekisterissä.");
       result.textContent = saved;
       byId("feedback").hidden = true;
     }
   } catch (err) {
     result.textContent =
       err.message === "409"
-        ? "Pyyntö on muuttunut. Kopioi muutoksesi talteen ja päivitä luettelo."
-        : "Tallennusta ei voitu vahvistaa. Tarkista luettelo.";
+        ? tr(
+            "Pyyntö on muuttunut. Kopioi muutoksesi talteen ja päivitä luettelo.",
+          )
+        : tr("Tallennusta ei voitu vahvistaa. Tarkista luettelo.");
     fill(values());
   } finally {
     pending = false;
@@ -559,10 +581,10 @@ byId("solvedChat").onclick = () => {
     !pending &&
     !send.disabled &&
     !saved &&
-    confirm("Tyhjennetäänkö keskustelu ja luonnos ilman tallennusta?")
+    confirm(tr("Tyhjennetäänkö keskustelu ja luonnos ilman tallennusta?"))
   ) {
     clearChat();
-    busy.textContent = "Ongelma ratkaistu. Tukipyyntöä ei luotu.";
+    busy.textContent = tr("Ongelma ratkaistu. Tukipyyntöä ei luotu.");
   }
 };
 resetChat.onclick = () => {
@@ -570,7 +592,7 @@ resetChat.onclick = () => {
   if (
     !saved &&
     (messages.length || values().some((v, i) => v !== empty[i])) &&
-    !confirm("Hylätäänkö keskustelu ja luonnos?")
+    !confirm(tr("Hylätäänkö keskustelu ja luonnos?"))
   )
     return;
   clearChat();
@@ -623,8 +645,8 @@ function action(label, fn) {
     } catch (err) {
       statusLine.textContent =
         err.message === "409"
-          ? "Tiedot ovat muuttuneet. Avaa näkymä uudelleen."
-          : "Toiminto epäonnistui. Tarkista tiedot, lähde ja yhteys.";
+          ? tr("Tiedot ovat muuttuneet. Avaa näkymä uudelleen.")
+          : tr("Toiminto epäonnistui. Tarkista tiedot, lähde ja yhteys.");
     } finally {
       b.disabled = false;
     }
@@ -647,7 +669,7 @@ panel.onclose = () => {
 };
 async function view(title, path, payload, render) {
   const request = openPanel(title);
-  statusLine.textContent = "Ladataan…";
+  statusLine.textContent = tr("Ladataan…");
   try {
     const data = await post(path, payload);
     if (generation !== request || !panel.open) return;
@@ -655,54 +677,74 @@ async function view(title, path, payload, render) {
     render(data);
   } catch {
     if (generation === request)
-      statusLine.textContent =
-        "Tietoja ei voitu hakea. Tarkista syöte ja yhteys.";
+      statusLine.textContent = tr(
+        "Tietoja ei voitu hakea. Tarkista syöte ja yhteys.",
+      );
   }
 }
 byId("openStats").onclick = () =>
-  view("Palvelutasot", "/stats", {}, (data) => {
-    add("h3", "Mahdolliset häiriöt · 30 min");
+  view(tr("Palvelutasot"), "/stats", {}, (data) => {
+    add("h3", tr("Mahdolliset häiriöt · 30 min"));
     add(
       "small",
-      "Enintään 500 uusinta pyyntöä. Vähintään kolme eri tunnusta ja sama palvelu avoimissa pyynnöissä.",
+      tr(
+        "Enintään 500 uusinta pyyntöä. Vähintään kolme eri tunnusta ja sama palvelu avoimissa pyynnöissä.",
+      ),
     );
-    if (!data.clusters.length) add("p", "Ei havaittuja ryhmiä.");
+    if (!data.clusters.length) add("p", tr("Ei havaittuja ryhmiä."));
     for (const group of data.clusters) {
       add(
         "h4",
         group.service +
           " · " +
           group.count +
-          " pyyntöä · " +
+          tr(" pyyntöä · ") +
           group.users +
-          " tunnusta",
+          tr(" tunnusta"),
       );
       add(
         "p",
-        "Tarkista uusimmat pyynnöt " +
+        tr("Tarkista uusimmat pyynnöt ") +
           group.ids.map((id) => "#" + id).join(", ") +
-          ". Julkaise häiriötiedote vasta, kun olet varmistanut yhteisen syyn.",
+          tr(
+            ". Julkaise häiriötiedote vasta, kun olet varmistanut yhteisen syyn.",
+          ),
       );
     }
-    add("h3", "Chatin vastaukset · 90 päivää");
+    add("h3", tr("Chatin vastaukset · 90 päivää"));
     const [hit, miss, handoff] = data.usage;
     add(
       "p",
-      "Ohje löytyi " +
+      tr("Ohje löytyi ") +
         hit +
-        " · Ilman ohjetta " +
+        tr(" · Ilman ohjetta ") +
         miss +
-        " · Ohjaus lomakkeelle " +
+        tr(" · Ohjaus lomakkeelle ") +
         handoff,
     );
     add(
       "small",
-      "Laskenta koskee palvelimen vastauksia. Ilman ohjetta jäävät myös mallipalvelun virheet.",
+      tr(
+        "Laskenta koskee palvelimen vastauksia. Ilman ohjetta jäävät myös mallipalvelun virheet.",
+      ),
     );
-    add("h3", "Ohjepalaute · 90 päivää");
+    add("h3", tr("Ohjepalaute · 90 päivää"));
+    for (const [method, yes, no] of data.by_method) {
+      add(
+        "p",
+        (method === "semantic" ? "Qwen" : tr("Sanahaku")) +
+          " · " +
+          yes +
+          " / " +
+          (yes + no) +
+          tr(" hyödyllisiä"),
+      );
+    }
     add(
       "small",
-      "Vapaaehtoiset arviot. Luvut kertovat arvioista, eivät käyttäjien tai ratkaistujen pyyntöjen määrästä.",
+      tr(
+        "Vapaaehtoiset arviot. Luvut kertovat arvioista, eivät käyttäjien tai ratkaistujen pyyntöjen määrästä.",
+      ),
     );
     const votes = data.ratings.reduce((n, [, yes, no]) => n + yes + no, 0);
     const yes = data.ratings.reduce((n, [, count]) => n + count, 0);
@@ -712,40 +754,49 @@ byId("openStats").onclick = () =>
         ? yes +
             " / " +
             votes +
-            " arviota myönteisiä (" +
+            tr(" arviota myönteisiä (") +
             Math.round((100 * yes) / votes) +
             " %)"
-        : "Ei palautetta tällä jaksolla.",
+        : tr("Ei palautetta tällä jaksolla."),
     );
     if (data.review.length) {
-      add("h4", "Tarkista ohjeet · " + data.review.join(", "));
+      add("h4", tr("Tarkista ohjeet · ") + data.review.join(", "));
       add(
         "small",
-        "Vähintään kolme kielteistä arviota ja enemmän kielteisiä kuin myönteisiä. Tarkista sisältö ja hakusanat ennen muutoksia.",
+        tr(
+          "Vähintään kolme kielteistä arviota ja enemmän kielteisiä kuin myönteisiä. Tarkista sisältö ja hakusanat ennen muutoksia.",
+        ),
       );
     }
     for (const [key, positive, negative] of data.ratings)
       add(
         "div",
-        key + " · Hyödyllinen " + positive + " · Ei auttanut " + negative,
+        key +
+          tr(" · Hyödyllinen ") +
+          positive +
+          tr(" · Ei auttanut ") +
+          negative,
       );
-    add("h3", "Tukipyynnöt");
+    add("h3", tr("Tukipyynnöt"));
     const total = Object.values(data.states).reduce((a, b) => a + b, 0);
-    add("strong", total === 1 ? "1 tukipyyntö" : total + " tukipyyntöä");
+    add(
+      "strong",
+      total === 1 ? tr("1 tukipyyntö") : total + tr(" tukipyyntöä"),
+    );
     add(
       "p",
-      "Avoimia myöhässä " +
+      tr("Avoimia myöhässä ") +
         data.late +
-        "\nAjallaan ratkaistu " +
+        tr("\nAjallaan ratkaistu ") +
         (data.percent === null
           ? "–"
           : data.percent.toLocaleString("fi-FI") + " %") +
-        "\nKeskimääräinen ratkaisuaika " +
+        tr("\nKeskimääräinen ratkaisuaika ") +
         (data.hours === null ? "–" : data.hours.toLocaleString("fi-FI") + " h"),
     );
     for (const [name, counts] of [
-      ["Käsittelytilat", data.states],
-      ["Prioriteetit", data.levels],
+      [tr("Käsittelytilat"), data.states],
+      [tr("Prioriteetit"), data.levels],
     ]) {
       add("h3", name);
       for (const [label, n] of Object.entries(counts)) {
@@ -760,7 +811,9 @@ byId("openStats").onclick = () =>
     }
     add(
       "small",
-      "Koko rekisteri. Aika ja prosentti lasketaan vain ratkaistuista pyynnöistä.",
+      tr(
+        "Koko rekisteri. Aika ja prosentti lasketaan vain ratkaistuista pyynnöistä.",
+      ),
     );
   });
 byId("assist").onclick = () => {
@@ -771,15 +824,27 @@ byId("assist").onclick = () => {
   if (pending || save.disabled) return;
   const before = values();
   view(
-    "Tukipyynnön tarkistus",
+    tr("Tukipyynnön tarkistus"),
     "/assist",
     { ...ticketData(), history: editing ? [] : messages.slice(-8) },
     (data) => {
-      add("strong", data.category + " · " + data.priority);
-      add("small", data.reason + ". Tarkista ehdotus ennen käyttöä.");
-      add("p", data.summary);
+      add("strong", tr(data.category) + " · " + data.priority);
+      add("small", tr(data.reason) + tr(". Tarkista ehdotus ennen käyttöä."));
+      add(
+        "p",
+        english
+          ? data.fields
+              .map(
+                (v, i) =>
+                  ["Issue", "Impact", "Tried", "Resolution"][i] +
+                  " – " +
+                  (v || "Not recorded"),
+              )
+              .join("\n")
+          : data.summary,
+      );
       if (!unchanged(before) || save.disabled) return;
-      action("Käytä ehdotusta", () => {
+      action(tr("Käytä ehdotusta"), () => {
         applyMasks(data);
         if (role !== "requester") byId("priority").value = data.priority;
         panel.close();
@@ -790,13 +855,15 @@ byId("assist").onclick = () => {
 function cardEditor(origin, initial = {}) {
   add(
     "p",
-    "Kirjoita yleinen ohje omin sanoin. Poista nimet, tunnisteet ja organisaation tiedot. Hyväksytty ohje tulee myös paikallisen mallin hakuun.",
+    tr(
+      "Kirjoita yleinen ohje omin sanoin. Poista nimet, tunnisteet ja organisaation tiedot. Hyväksytty ohje tulee myös paikallisen mallin hakuun.",
+    ),
   );
   const inputs = {};
   for (const [key, label, max] of [
-    ["title", "Otsikko", 100],
-    ["keywords", "Hakusanat välilyönnein", 120],
-    ["solution", "Ratkaisu", 600],
+    ["title", tr("Otsikko"), 100],
+    ["keywords", tr("Hakusanat välilyönnein"), 120],
+    ["solution", tr("Ratkaisu"), 600],
   ]) {
     const field = add(
       key === "solution" ? "textarea" : "input",
@@ -807,16 +874,18 @@ function cardEditor(origin, initial = {}) {
     field.value = initial[key] || "";
     inputs[key] = field;
   }
-  action("Hyväksy paikalliseen hakuun", async () => {
+  action(tr("Hyväksy paikalliseen hakuun"), async () => {
     const data = Object.fromEntries(
       Object.entries(inputs).map(([k, f]) => [k, f.value.trim()]),
     );
     if (Object.values(data).some((v) => !v || v.includes("[peitetty]"))) {
-      statusLine.textContent = "Täytä kentät ja poista peitetyt kohdat.";
+      statusLine.textContent = tr("Täytä kentät ja poista peitetyt kohdat.");
       return;
     }
     if (
-      !confirm("Oletko tarkistanut ohjeen ja poistanut kaikki tunnistetiedot?")
+      !confirm(
+        tr("Oletko tarkistanut ohjeen ja poistanut kaikki tunnistetiedot?"),
+      )
     )
       return;
     const request = generation;
@@ -826,7 +895,7 @@ function cardEditor(origin, initial = {}) {
       confirmed: true,
     });
     if (request === generation) {
-      openPanel("Ohje tallennettu");
+      openPanel(tr("Ohje tallennettu"));
       add("p", result.id + " · " + data.title);
     }
   }).className = "primary";
@@ -834,18 +903,18 @@ function cardEditor(origin, initial = {}) {
 byId("reuse").onclick = () => {
   if (!editing || pending) return;
   if (!unchanged(editing.fields)) {
-    result.textContent = "Tallenna muutokset ja avaa pyyntö uudelleen.";
+    result.textContent = tr("Tallenna muutokset ja avaa pyyntö uudelleen.");
     return;
   }
   const id = editing.id;
-  view("Tarkista ratkaisu", "/candidate", { id }, (data) =>
+  view(tr("Tarkista ratkaisu"), "/candidate", { id }, (data) =>
     cardEditor({ id, revision: data.revision }, data),
   );
 };
 byId("report").onclick = () =>
-  view("Tukipyyntöraportti", "/report", applied, renderReport);
+  view(tr("Tukipyyntöraportti"), "/report", applied, renderReport);
 byId("openLibrary").onclick = () =>
-  view("Ohjepankki", "/library", {}, (data) => {
+  view(tr("Ohjepankki"), "/library", {}, (data) => {
     transferPanel(data);
     const configure = async (payload, question) => {
       if (!confirm(question)) return;
@@ -853,63 +922,78 @@ byId("openLibrary").onclick = () =>
       await post("/configure", { ...payload, confirmed: true });
       if (request === generation) byId("openLibrary").click();
     };
-    add("h3", "Paikallinen sanasto");
+    add("h3", tr("Paikallinen sanasto"));
     add(
       "small",
-      "Lisää tarkistettu yleinen sanamuoto tai kirjoitusvirhe paikalliseen chatiin. Käytä 4–32 kirjainta ilman nimiä tai tunnisteita.",
+      tr(
+        "Lisää tarkistettu yleinen sanamuoto tai kirjoitusvirhe paikalliseen chatiin. Käytä 4–32 kirjainta ilman nimiä tai tunnisteita.",
+      ),
     );
     const term = add("input", "");
-    term.placeholder = "Esim. printterii";
+    term.placeholder = tr("Esim. printterii");
     term.maxLength = 32;
-    term.setAttribute("aria-label", "Uusi hakusana");
+    term.setAttribute("aria-label", tr("Uusi hakusana"));
     const target = add("select", "");
-    target.setAttribute("aria-label", "Hakusanan ohje");
+    target.setAttribute("aria-label", tr("Hakusanan ohje"));
     for (const [id, title] of data.articles)
       target.add(new Option(id + " · " + title, id));
-    action("Hyväksy hakusana", () => {
+    action(tr("Hyväksy hakusana"), () => {
       const word = term.value.trim().toLowerCase();
       if (!/^[a-zåäö]{4,32}$/.test(word)) {
-        statusLine.textContent = "Kirjoita yksi sana, 4–32 kirjainta.";
+        statusLine.textContent = tr("Kirjoita yksi sana, 4–32 kirjainta.");
         return;
       }
       return configure(
         { article: target.value, word },
-        "Liitetäänkö sana " +
+        tr("Liitetäänkö sana ") +
           word +
-          " ohjeeseen " +
+          tr(" ohjeeseen ") +
           target.value +
-          " kaikille käyttäjille?",
+          tr(" kaikille käyttäjille?"),
       );
     });
     for (const [word, article] of data.vocabulary)
-      action("Poista " + word + " · " + article, () =>
-        configure({ article, word, remove: true }, "Poistetaanko hakusana?"),
+      action(tr("Poista ") + word + " · " + article, () =>
+        configure(
+          { article, word, remove: true },
+          tr("Poistetaanko hakusana?"),
+        ),
       );
-    add("h3", "Valmistajan ohjeet");
+    add("h3", tr("Valmistajan ohjeet"));
     if (!Object.keys(data.catalog).length)
       add(
         "p",
-        "Verkkohaku on pois käytöstä. Palvelimen käynnistysasetus on SUPPORT_WEB=1.",
+        tr(
+          "Verkkohaku on pois käytöstä. Palvelimen käynnistysasetus on SUPPORT_WEB=1.",
+        ),
       );
     else
       add(
         "small",
-        "Valinta hakee yhden sivun osoitteesta support.apple.com. Apple näkee yhteyden IP-osoitteen. Tukipyynnön tietoja ei lähetetä.",
+        tr(
+          "Valinta hakee yhden sivun osoitteesta support.apple.com. Apple näkee yhteyden IP-osoitteen. Tukipyynnön tietoja ei lähetetä.",
+        ),
       );
     for (const [code, label] of Object.entries(data.catalog)) {
-      action("Hae · " + label, () =>
-        view("Lähteen esikatselu", "/preview", { code }, (source) => {
+      action(tr("Hae · ") + label, () =>
+        view(tr("Lähteen esikatselu"), "/preview", { code }, (source) => {
           add("small", source.url);
-          add("small", "Tarkista lähde. Esikatselu on voimassa 10 minuuttia.");
+          add(
+            "small",
+            tr("Tarkista lähde. Esikatselu on voimassa 10 minuuttia."),
+          );
           const preview = add("p", source.text);
           preview.className = "preview";
           cardEditor({ code, digest: source.digest });
         }),
       );
     }
-    add("h3", "Hyväksytyt lisäohjeet");
+    add("h3", tr("Hyväksytyt lisäohjeet"));
     if (!data.cards.length)
-      add("small", "Voit tehdä ohjeen myös avaamalla ratkaistun tukipyynnön.");
+      add(
+        "small",
+        tr("Voit tehdä ohjeen myös avaamalla ratkaistun tukipyynnön."),
+      );
     for (const [
       card,
       title,
@@ -924,29 +1008,34 @@ byId("openLibrary").onclick = () =>
       add("p", solution);
       add(
         "strong",
-        (expired ? "Pois hausta · " : "Haussa · ") +
-          "Vanhenee " +
+        (expired ? tr("Pois hausta · ") : tr("Haussa · ")) +
+          tr("Vanhenee ") +
           expires +
           " UTC",
       );
       const duration = add("select", "");
-      duration.setAttribute("aria-label", "Voimassaolo " + card);
+      duration.setAttribute("aria-label", tr("Voimassaolo ") + card);
       for (const days of [180, 30, 90, 365, 0])
         duration.add(
-          new Option(days ? days + " päivää" : "Pois hausta heti", days),
+          new Option(
+            days ? days + tr(" päivää") : tr("Pois hausta heti"),
+            days,
+          ),
         );
-      action("Päivitä voimassaolo", () =>
+      action(tr("Päivitä voimassaolo"), () =>
         configure(
           { article: card, days: Number(duration.value) },
           Number(duration.value)
-            ? "Vahvistatko tarkistaneesi ohjeen ja sen lähteen?"
-            : "Poistetaanko ohje hausta?",
+            ? tr("Vahvistatko tarkistaneesi ohjeen ja sen lähteen?")
+            : tr("Poistetaanko ohje hausta?"),
         ),
       );
-      action("Poista ohje", async () => {
+      action(tr("Poista ohje"), async () => {
         if (
           !confirm(
-            "Poistetaanko ohje " + card + " pysyvästi paikallisesta hausta?",
+            tr("Poistetaanko ohje ") +
+              card +
+              tr(" pysyvästi paikallisesta hausta?"),
           )
         )
           return;
@@ -988,16 +1077,16 @@ function signedIn(data) {
     return;
   }
   const roles = {
-    requester: "Käyttäjä",
-    support: "IT-tuki",
-    admin: "Ylläpitäjä",
+    requester: tr("Käyttäjä"),
+    support: tr("IT-tuki"),
+    admin: tr("Ylläpitäjä"),
   };
   byId("account").textContent = data.username + " · " + roles[role];
   byId("openLibrary").hidden = role !== "admin";
   byId("openStats").hidden = role === "requester";
   if (role === "requester") {
-    browse.textContent = "Omat pyynnöt";
-    byId("assist").textContent = "Tarkista luonnos";
+    browse.textContent = tr("Omat pyynnöt");
+    byId("assist").textContent = tr("Tarkista luonnos");
   }
   gate.hidden = true;
   const services = servicePanel(byId("services"), post, role !== "requester");
@@ -1011,16 +1100,17 @@ function signedIn(data) {
 async function initSignIn() {
   const hash = location.hash;
   if (hash === "#mfa-enabled") {
-    notice.textContent =
-      "Kaksivaiheinen kirjautuminen on käytössä. Odota seuraavaa koodia ja kirjaudu uudelleen.";
+    notice.textContent = tr(
+      "Kaksivaiheinen kirjautuminen on käytössä. Odota seuraavaa koodia ja kirjaudu uudelleen.",
+    );
   }
   if (hash.startsWith("#sso") || hash === "#mfa-enabled")
     history.replaceState(null, "", "/");
   try {
     const features = await (await fetch("/features")).json();
     if (features.brand) {
-      byId("brand").textContent = features.brand;
-      document.title = features.brand + " · Tukityöpöytä";
+      byId("brand").textContent = tr(features.brand);
+      document.title = features.brand + tr(" · Tukityöpöytä");
     }
     if (["teal", "plum"].includes(features.theme))
       document.body.dataset.theme = features.theme;
@@ -1029,38 +1119,42 @@ async function initSignIn() {
       return;
     }
     if (hash === "#sso-failed")
-      notice.textContent =
-        "Microsoft-kirjautuminen epäonnistui. Tarkista käyttöoikeus.";
+      notice.textContent = tr(
+        "Microsoft-kirjautuminen epäonnistui. Tarkista käyttöoikeus.",
+      );
 
     byId("sso").hidden = !features.entra || Boolean(key);
   } catch {
-    notice.textContent = "Kirjautumispalveluun ei saatu yhteyttä.";
+    notice.textContent = tr("Kirjautumispalveluun ei saatu yhteyttä.");
   }
 }
 byId("sso").onclick = async () => {
   try {
     location.assign((await post("/sso/start", {})).url);
   } catch {
-    notice.textContent = "Microsoft-kirjautuminen ei ole käytettävissä.";
+    notice.textContent = tr("Microsoft-kirjautuminen ei ole käytettävissä.");
   }
 };
 byId("audit").onclick = () =>
-  view("Viimeiset tapahtumat", "/audit", {}, (data) => {
-    add("small", "100 uusinta tapahtumaa · UTC");
+  view(tr("Viimeiset tapahtumat"), "/audit", {}, (data) => {
+    add(
+      "small",
+      english ? "Latest 100 events · UTC" : "100 uusinta tapahtumaa · UTC",
+    );
     const terms = {
-      login: "Kirjautuminen",
-      "login entra": "Microsoft-kirjautuminen",
-      request: "Pyyntö",
-      completed: "Valmis",
-      "backup verified": "Varmuuskopio tarkistettu",
-      "backup failed": "Varmuuskopio epäonnistui",
-      manage: "Hallinta",
-      Denied: "Estetty",
-      Unauthorized: "Tunnistautuminen epäonnistui",
-      Limited: "Yritysraja täynnä",
-      Conflict: "Ristiriita",
-      "/mfa/start": "Tunnistussovelluksen käyttöönotto",
-      "/mfa/confirm": "Tunnistussovellus vahvistettu",
+      login: tr("Kirjautuminen"),
+      "login entra": tr("Microsoft-kirjautuminen"),
+      request: tr("Pyyntö"),
+      completed: tr("Valmis"),
+      "backup verified": tr("Varmuuskopio tarkistettu"),
+      "backup failed": tr("Varmuuskopio epäonnistui"),
+      manage: tr("Hallinta"),
+      Denied: tr("Estetty"),
+      Unauthorized: tr("Tunnistautuminen epäonnistui"),
+      Limited: tr("Yritysraja täynnä"),
+      Conflict: tr("Ristiriita"),
+      "/mfa/start": tr("Tunnistussovelluksen käyttöönotto"),
+      "/mfa/confirm": tr("Tunnistussovellus vahvistettu"),
     };
     for (const [stamp, actor, event] of data.events) {
       const [first, ...rest] = event.split(" ");
@@ -1075,35 +1169,39 @@ byId("audit").onclick = () =>
     }
   });
 byId("mfa").onclick = () => {
-  openPanel("Kaksivaiheinen kirjautuminen");
+  openPanel(tr("Kaksivaiheinen kirjautuminen"));
   add(
     "p",
-    "Tarvitset tunnistussovelluksen. Tallenna luonnos ennen jatkamista. Käyttöönotto kirjaa sinut ulos.",
+    tr(
+      "Tarvitset tunnistussovelluksen. Tallenna luonnos ennen jatkamista. Käyttöönotto kirjaa sinut ulos.",
+    ),
   );
-  const proof = add("input", "", add("label", "Nykyinen salasana"));
+  const proof = add("input", "", add("label", tr("Nykyinen salasana")));
   proof.type = "password";
   proof.autocomplete = "current-password";
-  action("Aloita käyttöönotto", async () => {
+  action(tr("Aloita käyttöönotto"), async () => {
     const version = generation;
     const data = await post("/mfa/start", { password: proof.value });
     if (version !== generation || !panel.open) return;
-    openPanel("Lisää tunnistussovellukseen");
+    openPanel(tr("Lisää tunnistussovellukseen"));
     add(
       "p",
-      "Syötä avain tunnistussovellukseen käsin. Valitse aikaperusteinen koodi. Älä jaa avainta.",
+      tr(
+        "Syötä avain tunnistussovellukseen käsin. Valitse aikaperusteinen koodi. Älä jaa avainta.",
+      ),
     );
     add("strong", data.seed);
-    const code = add("input", "", add("label", "Kuusinumeroinen koodi"));
+    const code = add("input", "", add("label", tr("Kuusinumeroinen koodi")));
     code.inputMode = "numeric";
     code.maxLength = 6;
-    action("Vahvista ja kirjaudu ulos", async () => {
+    action(tr("Vahvista ja kirjaudu ulos"), async () => {
       try {
         await post("/mfa/confirm", { otp: code.value.trim() });
         location.replace("/#mfa-enabled");
         location.reload();
       } catch {
-        openPanel("Vahvistus epäonnistui");
-        add("p", "Aloita käyttöönotto uudelleen uudella avaimella.");
+        openPanel(tr("Vahvistus epäonnistui"));
+        add("p", tr("Aloita käyttöönotto uudelleen uudella avaimella."));
       }
     });
   });
@@ -1112,55 +1210,91 @@ initSignIn();
 
 byId("diagnostics").onclick = () =>
   view(
-    "Haun toiminta",
+    tr("Haun toiminta"),
     "/diagnostics",
     {},
-    ({ keyword_only, busy, strands, counts: c }) => {
+    ({ keyword_only, busy, strands, stages, counts: c }) => {
       add(
         "h3",
         keyword_only
-          ? "Kevyt haku · Ollama pois käytöstä"
-          : "Sanahaku ja tarvittaessa paikallinen Ollama",
+          ? tr("Kevyt haku · Ollama pois käytöstä")
+          : tr("Sanahaku ja tarvittaessa paikallinen Ollama"),
       );
       if (!keyword_only && strands)
         add(
           "p",
-          "Strands valittu · käynnistyneitä työnkulkuja " + (c.graphs || 0),
+          tr("Strands valittu · käynnistyneitä työnkulkuja ") + (c.graphs || 0),
         );
       if (!keyword_only)
         add(
           "p",
           busy
-            ? "Mallihaku käynnissä."
-            : "Mallihaku vapaa. Mallien saatavuutta ei ole tarkistettu.",
+            ? tr("Mallihaku käynnissä.")
+            : tr("Mallihaku vapaa. Mallien saatavuutta ei ole tarkistettu."),
         );
       add(
         "small",
-        "Palvelinprosessin käynnistyksestä alkaen. Päivitä avaamalla näkymä uudelleen.",
+        tr(
+          "Palvelinprosessin käynnistyksestä alkaen. Päivitä avaamalla näkymä uudelleen.",
+        ),
       );
-      add("h3", "Chatin haut · " + (c.queries || 0));
+      add("h3", tr("Chatin haut · ") + (c.queries || 0));
       if (c.queries)
         add(
           "p",
-          "Keskimääräinen hakuaika " + Math.round(c.ms / c.queries) + " ms",
+          tr("Keskimääräinen hakuaika ") + Math.round(c.ms / c.queries) + " ms",
         );
       for (const [key, label] of Object.entries({
-        keyword: "Sanahaku löysi ohjeen",
-        semantic: "Qwen hyväksyi ohjeen",
-        dialog: "Tarkennus tai siirto lomakkeelle",
-        miss: "Sanahaku ilman osumaa",
-        weak: "Epäselvä vektoriosuma",
-        rejected: "Qwen ei vahvistanut osumaa",
-        busy: "Malli varattu",
-        error: "Mallihaku epäonnistui",
+        keyword: tr("Sanahaku löysi ohjeen"),
+        semantic: tr("Qwen hyväksyi ohjeen"),
+        dialog: tr("Tarkennus tai siirto lomakkeelle"),
+        miss: tr("Sanahaku ilman osumaa"),
+        weak: tr("Epäselvä vektoriosuma"),
+        rejected: tr("Qwen ei vahvistanut osumaa"),
+        busy: tr("Malli varattu"),
+        error: tr("Mallihaku epäonnistui"),
       }))
         add("p", label + " · " + (c[key] || 0));
-      add("h3", "Ollaman kutsuyritykset");
+      add("h3", tr("Vaiheiden suorituskyky"));
+      const labels = {
+        import: english ? "Source preview" : "Lähteen esikatselu",
+        privacy: tr("Tietosuoja"),
+        search: tr("Sanahaku"),
+        embed: tr("Vektorihaku"),
+        review: tr("Osuman arviointi"),
+        triage: tr("Luokittelu"),
+        document: tr("Dokumentointi"),
+        incidents: tr("Häiriöt"),
+      };
+      for (const [key, label] of Object.entries(labels)) {
+        const row = stages[key];
+        if (row)
+          add(
+            "p",
+            label +
+              " · " +
+              row.runs +
+              tr(" ajoa · ") +
+              (row.us / 1000 / row.runs).toFixed(2) +
+              " ms · " +
+              row.errors +
+              tr(" virhettä · ") +
+              row.models +
+              tr(" mallikutsua"),
+          );
+      }
+      add(
+        "small",
+        tr("Kesto on keskiarvo. Dokumentointi sisältää luokittelun ajan."),
+      );
+      add("h3", tr("Ollaman kutsuyritykset"));
       add("p", "qwen3-embedding:0.6b · " + (c.embed || 0));
       add("p", "qwen2.5:3b · " + (c.chat || 0));
       add(
         "small",
-        "Yksi haku voi vaatia useita kutsuja. Mittareihin ei tallenneta kysymyksiä tai käyttäjätunnuksia.",
+        tr(
+          "Yksi haku voi vaatia useita kutsuja. Mittareihin ei tallenneta kysymyksiä tai käyttäjätunnuksia.",
+        ),
       );
     },
   );

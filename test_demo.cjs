@@ -58,17 +58,39 @@ test("public file boundary", () => {
     "desk.css",
     "desk.js",
     "index.html",
+    "language.js",
     "suggest.js",
   ]);
   assert.match(
     fs.readFileSync("docs/index.html", "utf8"),
     /connect-src 'none'/,
   );
-  for (const name of ["demo", "desk", "catalog", "suggest"])
+  for (const name of ["demo", "desk", "catalog", "suggest", "language"])
     assert.doesNotMatch(
       fs.readFileSync("docs/" + name + ".js", "utf8"),
       /innerHTML|localStorage|sessionStorage|fetch\(|sendBeacon|XMLHttpRequest/,
     );
+});
+test("English guide coverage and stable identifiers", () => {
+  const vm = require("node:vm");
+  const source = fs.readFileSync("docs/language.js", "utf8");
+  const context = { URLSearchParams, location: { search: "?lang=en" } };
+  vm.runInNewContext(
+    fs.readFileSync("docs/catalog.js", "utf8") + source,
+    context,
+  );
+  assert.equal(vm.runInNewContext("enGuides.length", context), 24);
+  assert.equal(
+    vm.runInNewContext(
+      "catalog.articles.every(([id,title,,body])=>guideText(id,title,body)[0]!==title)",
+      context,
+    ),
+    true,
+  );
+  assert.equal(
+    vm.runInNewContext('guideText("KB-001","Local","Original")[1]', context),
+    "Original",
+  );
 });
 test("SLA display rounds to minutes", () => {
   const remaining = require("./docs/desk.js");

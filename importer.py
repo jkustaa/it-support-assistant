@@ -1,6 +1,7 @@
 """One fixed public document per explicit preview. No ticket or database access."""
 
 import hashlib
+from performance import measure
 import http.client
 import ipaddress
 import os
@@ -61,6 +62,7 @@ def url(code):
     return f"https://{HOST}/fi-fi/{code}"
 
 
+@measure("import")
 def preview(code):
     source = url(code)
     if os.getenv("SUPPORT_WEB") != "1" or not LOCK.acquire(False):

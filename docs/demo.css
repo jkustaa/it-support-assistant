@@ -408,3 +408,10 @@ nav button:hover,
   font-weight: 700;
   color: #116352;
 }
+#languageSwitch {
+  margin-left: auto;
+  color: #184674;
+  font-weight: 650;
+  align-self: center;
+  padding: 0.45rem;
+}
