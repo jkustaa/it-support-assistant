@@ -61,6 +61,8 @@ def main():
     entra.add_argument("role", choices=identity.ROLES)
     entra.add_argument("tenant")
     entra.add_argument("oid")
+    commands.add_parser("signing-key")
+    commands.add_parser("import-guides").add_argument("file", type=Path)
     args = parser.parse_args()
     action = args.action
     if action == "retention-preview":
@@ -68,6 +70,44 @@ def main():
 
         with closing(vault.connect()) as db:
             print("Poistettavia ratkaistuja pyyntöjä:", retention(db, args.days))
+        return
+    if action == "signing-key":
+        import guidepacks
+
+        try:
+            print(
+                "Julkinen avain:",
+                guidepacks.signer().public_key().public_bytes_raw().hex()
+                if guidepacks.signing_path().exists()
+                else guidepacks.create_signer(),
+            )
+        except ImportError:
+            raise SystemExit("Asenna ensin sharing-lisäosa.")
+        return
+    if action == "import-guides":
+        import guidepacks
+        from workflow import Conflict
+
+        try:
+            rows = guidepacks.read_local(args.file)
+            for r in rows:
+                print("\n", r["title"], "\n", r["keywords"], "\n", r["solution"])
+            if (
+                input(
+                    "Tarkistitko lähteen ja sisällön? Lisää kaikille käyttäjille kirjoittamalla HYVÄKSY: "
+                )
+                != "HYVÄKSY"
+            ):
+                print("Tuonti peruttu.")
+                return
+            with closing(vault.connect()) as db:
+                count = guidepacks.commit(db, rows, "Oma dokumentaatio")
+                identity.event(db, "system", "local guides " + str(count))
+                print("Lisättyjä ohjeita:", count)
+        except (ValueError, OSError, Conflict):
+            raise SystemExit(
+                "Tarkista tiedosto, otsikoiden yksilöllisyys ja arkaluonteiset tiedot."
+            )
         return
     if action == "backup":
         print(backups.snapshot())

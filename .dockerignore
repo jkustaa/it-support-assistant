@@ -29,3 +29,5 @@ docs/*
 !quality.py
 !finnish.py
 !incidents.py
+!guidepacks.py
+!transfer.js

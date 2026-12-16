@@ -9,7 +9,9 @@
   <script defer src="/desk.js"></script>
   <script defer src="/catalog.js"></script>
   <script defer src="/suggest.js"></script>
+  <script defer src="/transfer.js"></script>
   <script defer src="/ui.js"></script>
+  <a class="skip" href="#work" hidden>Siirry sisältöön</a>
   <header>
     <svg
       width="32"
@@ -23,10 +25,11 @@
       <rect x="4" y="14" width="6" height="10" rx="3" />
       <rect x="22" y="14" width="6" height="10" rx="3" />
     </svg>
-    IT-tuki <small id="account">Suojattu työtila</small>
+    <span id="brand">IT-tuki</span> <small id="account">Suojattu työtila</small>
   </header>
   <aside id="gate">
-    <h2>Kirjaudu IT-tukeen</h2>
+    <small class="eyebrow">SUOJATTU TYÖTILA</small>
+    <h1>Kirjaudu IT-tukeen</h1>
     <small
       >Istunto sulkeutuu 15 minuutin käyttämättömyyden jälkeen. Tallenna työsi
       ajoissa.</small
@@ -95,11 +98,12 @@
     <button id="closeDesk">Palaa työtilaan</button>
     <div id="workspace"></div>
   </div>
-  <main hidden>
+  <main hidden id="work" tabindex="-1">
     <article id="archive" hidden>
       <section>
         <h2>Tukipyynnöt</h2>
-        <button id="refresh">Päivitä</button>
+        <button id="report">Raportti</button
+        ><button id="refresh">Päivitä</button>
       </section>
       <div class="row">
         <button id="solutions">Ratkaisuarkisto</button
@@ -233,7 +237,7 @@
         <button type="button" id="reuse" hidden>Tee ratkaisusta ohje</button>
         <button class="primary" id="save">Tallenna tukipyyntö</button>
       </form>
-      <output id="result"></output>
+      <output id="result" role="status"></output>
     </aside>
   </main>
 
@@ -245,4 +249,5 @@
     <div id="content"></div>
     <output id="panelStatus" role="status"></output>
   </dialog>
+  <div id="printReport"></div>
 </html>

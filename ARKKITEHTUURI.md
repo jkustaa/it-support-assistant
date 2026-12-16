@@ -1,4 +1,8 @@
-# IT Support Assistant 0.9.0 · Tekninen työnäyte
+# IT Support Assistant 1.0.0 · Tekninen työnäyte
+
+## Ohjeiden siirto asennusten välillä
+
+Palvelin allekirjoittaa valitut ohjeet Ed25519-avaimella. Selain käyttää [Web Crypto -avaimenjohdosta](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/deriveKey) (PBKDF2-SHA256, 600 000 kierrosta) ja AES-GCM-256-salausta. Vastaanottaja purkaa salauksen selaimessa. Palvelin tarkistaa luottamuslistan, allekirjoituksen ja rakenteen esikatselussa sekä hyväksynnässä. Istuntoon ja sisältöön sidottu HMAC-tunniste vanhenee kymmenessä minuutissa. Valitut ohjeet tallennetaan yhdessä tietokantatapahtumassa. [Käyttö ja rajat](OHJEPAKETIT.md).
 
 Tavoite on ratkaista yleinen IT-ongelma mahdollisimman vähällä vaivalla. Jos käyttäjä tarvitsee ihmistä, hän voi hypätä suoraan lomakkeelle. Tukihenkilö saa käyttäjän tarkistaman kuvauksen, vaikutuksen ja kokeillut vaiheet.
 

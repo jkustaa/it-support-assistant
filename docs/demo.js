@@ -273,6 +273,15 @@ else {
         "p",
         "Sinulla ei ole vielä pyyntöjä. Kun vahvistat luonnoksen, näet täällä sen tilan ja tuen vastauksen.",
       );
+    if (!ids.length) {
+      const steps = text($("own"), "ol", "", "guideSteps");
+      for (const line of [
+        "Kokeile hakua tai tee pyyntö suoraan.",
+        "Tarkista luonnos ja vahvista pyyntö.",
+        "Vaihda IT-tukeen ja kirjaa ratkaisu.",
+      ])
+        text(steps, "li", line);
+    }
     for (const id of ids) {
       const t = await api("/case", { id });
       const box = text($("own"), "section", "");

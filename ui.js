@@ -799,8 +799,11 @@ byId("reuse").onclick = () => {
     cardEditor({ id, revision: data.revision }, data),
   );
 };
+byId("report").onclick = () =>
+  view("Tukipyyntöraportti", "/report", applied, renderReport);
 byId("openLibrary").onclick = () =>
   view("Ohjepankki", "/library", {}, (data) => {
+    transferPanel(data);
     const configure = async (payload, question) => {
       if (!confirm(question)) return;
       const request = generation;
@@ -958,6 +961,7 @@ function signedIn(data) {
     if (!document.hidden && !document.body.hidden) services.refresh();
   }, 60000);
   main.hidden = nav.hidden = false;
+  document.querySelector(".skip").hidden = false;
   show(false);
 }
 async function initSignIn() {
@@ -969,6 +973,13 @@ async function initSignIn() {
   if (hash.startsWith("#sso") || hash === "#mfa-enabled")
     history.replaceState(null, "", "/");
   try {
+    const features = await (await fetch("/features")).json();
+    if (features.brand) {
+      byId("brand").textContent = features.brand;
+      document.title = features.brand + " · Tukityöpöytä";
+    }
+    if (["teal", "plum"].includes(features.theme))
+      document.body.dataset.theme = features.theme;
     if (hash === "#sso") {
       signedIn(await post("/sso/resume", {}));
       return;
@@ -976,7 +987,7 @@ async function initSignIn() {
     if (hash === "#sso-failed")
       notice.textContent =
         "Microsoft-kirjautuminen epäonnistui. Tarkista käyttöoikeus.";
-    const features = await (await fetch("/features")).json();
+
     byId("sso").hidden = !features.entra || Boolean(key);
   } catch {
     notice.textContent = "Kirjautumispalveluun ei saatu yhteyttä.";

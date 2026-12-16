@@ -300,3 +300,81 @@ nav button:hover,
   border-radius: 8px;
   margin: 12px 0;
 }
+:focus-visible {
+  outline: 3px solid #176dad;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+.intro {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(115deg, #102f57 10%, #134f63 76%, #106664);
+}
+.intro svg {
+  position: absolute;
+  right: 4%;
+  top: 9%;
+  height: 84%;
+  width: 22%;
+}
+#self .intro p {
+  max-width: 70%;
+  color: #e1f4ff;
+}
+#self h2 {
+  letter-spacing: -0.45px;
+}
+#self article {
+  box-shadow: 0 5px 16px #122e4c07;
+}
+#self .tagline {
+  color: #17665c;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  font-weight: 700;
+  font-size: 12px;
+  display: block;
+  margin-bottom: 6px;
+}
+#self #examples button {
+  color: #184e96;
+  background: #f1f6ff;
+  border-color: #cdddf6;
+}
+#self .guideSteps {
+  list-style: none;
+  padding: 0;
+  counter-reset: step;
+  margin: 22px 0 0;
+}
+#self .guideSteps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid #e1e9f2;
+}
+.guideSteps li:before {
+  content: counter(step);
+  counter-increment: step;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  background: #dff5ee;
+  color: #10584a;
+  font-weight: 700;
+  border-radius: 50%;
+}
+@media (max-width: 760px) {
+  .intro svg {
+    display: none;
+  }
+  #self .intro p {
+    max-width: none;
+  }
+  #self article {
+    padding: 17px;
+  }
+}

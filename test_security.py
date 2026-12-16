@@ -331,6 +331,23 @@ class HttpTests(unittest.TestCase):
         self.login("admin")
         self.assertIn("completed /password", str(self.request("/audit")))
 
+    def test_report_and_pack_roles(self):
+        self.start()
+        self.login("alice")
+        self.request(
+            "/save",
+            dict(issue="Printer", impact="Test", attempted="None", confirmed=True),
+        )
+        self.assertEqual(len(self.request("/report")["items"]), 1)
+        self.login("bob")
+        self.assertFalse(self.request("/report", dict(owner="alice"))["items"])
+        for role in ("alice", "support"):
+            self.login(role)
+            for path in ("/pack-review", "/pack-export", "/pack-accept"):
+                self.request(path, dict(role="admin", confirmed=True), 403)
+        self.assertEqual(len(self.request("/report")["items"]), 1)
+        self.assertFalse(self.request("/report", dict(priority="P1"))["items"])
+
     def test_incident_roles_and_revision(self):
         self.start()
         self.login("alice")

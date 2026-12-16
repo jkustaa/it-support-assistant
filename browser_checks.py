@@ -1,5 +1,7 @@
 """End-to-end tests with isolated browser contexts and a temporary SQLCipher store."""
 
+import os
+import guidepacks
 import secrets
 import threading
 import unittest
@@ -225,6 +227,75 @@ class BrowserChecks(unittest.TestCase):
         self.click("Kamera")
         expect(p.locator("#log")).to_contain_text("KB-007")
         expect(p.locator("#issue")).to_have_value("Kuva puuttuu · Kamera")
+
+    def test_encrypted_guide_roundtrip(self):
+        self.enterContext(
+            patch.dict(
+                os.environ,
+                {"SUPPORT_EXPORT_GUIDES": "1", "SUPPORT_TRUSTED_SIGNERS": ""},
+            )
+        )
+        p = self.login_local("admin")
+        os.environ["SUPPORT_TRUSTED_SIGNERS"] = guidepacks.create_signer()
+        with closing(vault.connect()) as db:
+            guidepacks.commit(
+                db, guidepacks.read_local(Path("esimerkkiohjeet.md")), "test"
+            )
+        self.click("Ohjepankki")
+        self.click("Ohjeiden siirto")
+        p.get_by_role("checkbox", name="Kokoustilan kuvan jako").check()
+        secret = secrets.token_urlsafe(24)
+        p.get_by_label("Uusi pakettisalasana").fill(secret)
+        p.get_by_label("Vahvista pakettisalasana").fill(secret)
+        p.once("dialog", lambda d: d.accept())
+        with p.expect_download() as download:
+            self.click("Lataa salattu paketti")
+        raw = download.value.path().read_bytes()
+        self.assertTrue(raw.startswith(b"ITKB1"))
+        self.assertNotIn(b"kuvanjako", raw)
+        with closing(vault.connect()) as db, db:
+            db.execute("DELETE FROM cards")
+        p.get_by_label("Ohjepaketti", exact=True).set_input_files(download.value.path())
+        p.get_by_label("Paketin salasana").fill("wrong")
+        self.click("Tarkista allekirjoitus ja sisältö")
+        expect(p.locator("#panelStatus")).to_contain_text("ei hyväksytty")
+        p.get_by_label("Paketin salasana").fill(secret)
+        self.click("Tarkista allekirjoitus ja sisältö")
+        expect(p.locator("#panelTitle")).to_have_text("Hyväksy ohjeet")
+        p.get_by_role("checkbox", name="Kokoustilan kuvan jako").check()
+        p.once("dialog", lambda d: d.accept())
+        self.click("Hyväksy valitut ohjeet")
+        expect(p.locator("#panelTitle")).to_have_text("Ohjeet tuotu")
+        with closing(vault.connect()) as db:
+            self.assertTrue(support.search(db, "kuvanjako"))
+            self.assertFalse(support.search(db, "kulkukortti"))
+
+    def test_report_files(self):
+        self.enterContext(
+            patch.dict(
+                os.environ, {"SUPPORT_NAME": "Kidepolku", "SUPPORT_THEME": "teal"}
+            )
+        )
+        p = self.login_local("requester")
+        expect(p.locator("#brand")).to_have_text("Kidepolku")
+        with closing(vault.connect()) as db:
+            app.process(
+                db,
+                "/save",
+                dict(confirmed=True, issue="=1+2", impact="Demo", attempted="None"),
+                "demo",
+            )
+        self.click("Omat pyynnöt")
+        self.click("Raportti")
+        with p.expect_download() as download:
+            self.click("Lataa CSV")
+        self.assertIn("'=1+2", download.value.path().read_text())
+        p.evaluate("window.print=()=>{}")
+        self.click("Tulosta tai tallenna PDF")
+        p.emulate_media(media="print")
+        expect(p.locator("#printReport")).to_contain_text("=1+2")
+        expect(p.locator("#panel")).to_be_hidden()
+        self.assertTrue(p.pdf().startswith(b"%PDF-"))
 
     def test_local_requester(self):
         p = self.login_local("requester")

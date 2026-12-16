@@ -2,7 +2,7 @@
 
 Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tukipyynnön suoraan. Tukihenkilö käsittelee pyynnöt ja seuraa ratkaisuaikoja. Ylläpitäjä tarkistaa yhteiseen hakuun päätyvät ohjeet.
 
-**0.9.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
+**1.0.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
 
 ## Kokeile IT-tukea käyttäjänä ja tukihenkilönä
 
@@ -15,7 +15,25 @@ Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tuki
 3. Vaihda näkymään **IT-tuki**. Valitse luomasi pyyntö, vaihda tilaksi **Ratkaistu**, kirjaa ratkaisu ja tallenna. Palaa **Käyttäjä**-näkymään lukemaan vastaus.
 4. Kokeile myös suoraa polkua **Tee tukipyyntö**. Kirjoita ongelmaksi ”VPN ei yhdistä”. Selain ehdottaa ohjetta jo kirjoittaessa.
 
-### Uutta versiossa 0.9.0
+![Esittelyn mikrofoniohje](kuvat/itsepalvelu.png)
+
+<details>
+<summary>Näytä IT-tuen työjono</summary>
+
+![Esittelyn työjono](kuvat/tyojono.png)
+
+</details>
+
+## Oma asennus 1.0.0
+
+Aja macOS- tai Linux-koneella projektikansiossa `./start.sh`, kun uv on asennettu. Ensimmäinen käynnistys tarvitsee verkkoyhteyden riippuvuuksia varten. Valitse admin-tunnukselle salasana ja avaa http://127.0.0.1:8765. Oletuksena kevyt sanahaku toimii ilman pilveä ja kielimallia. Pikakäynnistys synkronoi paikallisen virtuaaliympäristön ja poistaa ylimääräiset lisäosat. Käytä palvelimella [palvelinohjetta](PALVELIN.md).
+
+- **[Oma dokumentaatio ja ohjeiden jakaminen](OHJEPAKETIT.md)**. Tuonti tekstitiedostosta onnistuu paikallisesti. Allekirjoitettujen pakettien siirrot ovat oletuksena suljettuja. Julkisessa esittelyssä ei ole siirtotoimintoa.
+- **Ulkoasu**. Kokeile `SUPPORT_NAME="Kidepolku IT" SUPPORT_THEME=teal ./start.sh`. Teemat ovat blue, teal ja plum. Nimi näkyy jo ennen kirjautumista.
+- **Raportointi**. Rajaa tukipyynnöt ja vie enintään 200 uusinta osumaa CSV-tiedostoon tai valitse tulostusikkunassa PDF-tallennus. Käyttäjä saa vain omat pyyntönsä. Säilytä tiedostot suojatussa paikassa.
+- **Päivitys versiosta 0.9.0**. Tee ensin `.venv/bin/python manage.py backup` ja varmista avaimen saatavuus. Pysäytä vanha prosessi, päivitä lähdekoodi ja käynnistä samasta kansiosta. Älä alusta olemassa olevaa kantaa uudelleen.
+
+### Versiossa 0.9.0 lisättyä
 
 - Kirjoita **Ääni ei toimi** ja valitse **Mikrofoni** tai **Kuulokkeet**. Myös kuvan, verkon ja kirjautumisen epäselviin aloituksiin voi saada yhden tarkentavan kysymyksen. Lomakkeelle voi siirtyä milloin tahansa.
 - Haku tunnistaa tavallisia suomen sijapäätteitä ja rajatusta sanastosta yhden puuttuvan kirjaimen tai kahden vierekkäisen kirjaimen vaihdon. Tunnistus ei muuta alkuperäistä syötettä.

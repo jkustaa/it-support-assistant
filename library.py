@@ -33,7 +33,7 @@ def process(db, path, data):
             ).fetchall(),
             catalog=importer.CATALOG if os.getenv("SUPPORT_WEB") == "1" else {},
             cards=db.execute(
-                "SELECT id,title,source,created,solution,expires,expires<=date('now') FROM cards ORDER BY created DESC"
+                "SELECT id,title,source,created,solution,expires,expires<=date('now'),keywords FROM cards ORDER BY created DESC"
             ).fetchall(),
         )
     if path == "/preview":

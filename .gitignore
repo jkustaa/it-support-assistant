@@ -23,3 +23,7 @@ access.key
 [Cc][Vv].*
 *[Aa]nsioluettelo*
 *[Rr]esume.*
+
+*.itkb
+oma-aineisto/
+tukipyynnot*.csv

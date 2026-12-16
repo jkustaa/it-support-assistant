@@ -1,10 +1,11 @@
 [project]
 name = "it-support-assistant"
-version = "0.9.0"
+version = "1.0.0"
 description = "Local Finnish IT support intake and knowledge search prototype"
 requires-python = ">=3.12"
 dependencies = ["pyotp>=2.9,<3", "sqlcipher3==0.6.5", "argon2-cffi==25.1.0", "waitress>=3.0.2,<4"]
 
 [project.optional-dependencies]
+sharing = ["cryptography>=48,<49"]
 entra = ["pyjwt[crypto]>=2.10.1,<3"]
 kms = ["boto3>=1.38,<2"]

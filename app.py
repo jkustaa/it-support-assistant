@@ -5,6 +5,7 @@ import os
 import re
 from http.cookies import SimpleCookie, CookieError
 import identity
+import guidepacks
 import incidents
 import finnish
 import desk
@@ -231,6 +232,7 @@ def process(db, path, data, owner=None, scope=None):
 
 
 ASSETS = {
+    "/transfer.js": ("transfer.js", "text/javascript"),
     "/catalog.js": ("docs/catalog.js", "text/javascript"),
     "/suggest.js": ("docs/suggest.js", "text/javascript"),
     "/desk.js": ("docs/desk.js", "text/javascript"),
@@ -308,6 +310,23 @@ class Application:
             db, cookies[self.cookie].value, env.get("HTTP_X_CSRF", ""), path
         )
         env["support.actor"] = name
+        if path in guidepacks.ROUTES:
+            try:
+                result = guidepacks.process(db, path, data, env["HTTP_X_CSRF"])
+            except OSError:
+                raise ValueError() from None
+            identity.event(db, name, "completed " + path)
+            return result, []
+        if path == "/report":
+            report = workflow.listing(
+                db, data, name if role == "requester" else None, report=True
+            )
+            identity.event(db, name, "report " + str(len(report["items"])))
+            return report, []
+        if path == "/library":
+            return dict(
+                library.process(db, path, data), transfer=guidepacks.options()
+            ), []
         if path == "/incidents":
             return incidents.current(db), []
         if path == "/incident":
@@ -390,7 +409,14 @@ class Application:
         if env.get("HTTP_HOST") != self.origin.split("//")[1]:
             return reply("403 Forbidden")
         if env["REQUEST_METHOD"] == "GET" and path == "/features":
-            return reply("200 OK", dict(entra=bool(self.entra)))
+            return reply(
+                "200 OK",
+                dict(
+                    entra=bool(self.entra),
+                    brand=os.getenv("SUPPORT_NAME", "IT-tuki")[:48],
+                    theme=os.getenv("SUPPORT_THEME", "blue"),
+                ),
+            )
         if env["REQUEST_METHOD"] == "GET" and path == "/entra/callback" and self.entra:
             headers = [
                 (

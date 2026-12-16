@@ -26,11 +26,15 @@ COMMON = {
     "/mask",
     "/chat",
     "/tickets",
+    "/report",
     "/ticket",
     "/save",
 }
 STAFF = {"/incident", "/stats", "/update", "/desk", "/case", "/asset"}
 ADMIN = {
+    "/pack-review",
+    "/pack-accept",
+    "/pack-export",
     "/configure",
     "/audit",
     "/approve",

@@ -13,7 +13,7 @@ jobs:
       - run: python3 -m pip install uv==0.13.15
       - run: uv sync --locked --python 3.12 --all-extras --no-build
       - run: .venv/bin/python -m unittest
-      - run: node --check ui.js && node --check docs/desk.js && node --test test_demo.cjs
+      - run: node --check transfer.js && node --check ui.js && node --check docs/desk.js && node --test test_demo.cjs
       - run: .venv/bin/python demo_catalog.py --check
       - run: .venv/bin/python evaluate.py --offline
-      - run: uv run --locked --with playwright==1.56.0 python browser_checks.py
+      - run: uv run --locked --all-extras --with playwright==1.56.0 python browser_checks.py

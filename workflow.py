@@ -47,7 +47,8 @@ def sla(created, priority, resolved, now):
     return f"{label} · {deadline:%d.%m.%Y %H:%M} UTC"
 
 
-def listing(db, data, scope=None):
+def listing(db, data, scope=None, *, report=False):
+    limit = 200 if report else 20
     before = number(data.get("before", 2**63 - 1))
     state = data.get("state", "")
     priority = data.get("priority", "")
@@ -62,12 +63,14 @@ def listing(db, data, scope=None):
     db.create_function("fold", 1, str.casefold)
     rows = db.execute(
         """
-        SELECT id,created_at,substr(issue,1,100),priority,state,resolved_at,
-               substr(resolution,1,160)
+        SELECT id,created_at,substr(issue,1,?),priority,state,resolved_at,
+               substr(resolution,1,?)
         FROM tickets WHERE id < ? AND (? IS NULL OR owner=?) AND (?='' OR state=?) AND (?='' OR priority=?)
         AND (?='' OR instr(fold(issue),?) OR instr(fold(resolution),?))
-        ORDER BY id DESC LIMIT 21""",
+        ORDER BY id DESC LIMIT ?""",
         (
+            2000 if report else 100,
+            2000 if report else 160,
             before,
             scope,
             scope,
@@ -78,10 +81,13 @@ def listing(db, data, scope=None):
             query,
             query.casefold(),
             query.casefold(),
+            limit + 1,
         ),
     ).fetchall()
     now = datetime.now(timezone.utc).replace(tzinfo=None, microsecond=0)
-    items = [(*row, sla(row[1], row[3], row[5], now)) for row in rows[:20]]
+    items = [(*row, sla(row[1], row[3], row[5], now)) for row in rows[:limit]]
+    if report:
+        return dict(items=items, more=len(rows) > limit)
     totals = dict(active=0, overdue=0, resolved=0, ontime=0)
     for created, level, closed in db.execute(
         "SELECT created_at,priority,resolved_at FROM tickets WHERE ? IS NULL OR owner=?",

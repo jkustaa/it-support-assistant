@@ -1,4 +1,10 @@
-# Tietoturva 0.9.0
+# Tietoturva 1.0.0
+
+## Ohjeiden luottamus ja raportit
+
+[Siirto-ohje](OHJEPAKETIT.md). Palvelin tarkistaa ylläpitäjäroolin myös suorissa pakettikutsuissa. Käyttöliittymän muokkaaminen ei muuta istunnon roolia. Rajaa myös palvelutili, ympäristöasetukset ja avaintiedostot. Sovelluksen ylläpitäjä on luotettu sisällön hyväksyjä. Ratkaisu ei edellytä kahta eri hyväksyjää.
+
+Palvelin näkee ohjeiden selvätekstin. Selain salaa tiedoston paikallisesti. Salasana ei siirry palvelimelle. Raportit ovat selväkielisiä ja voivat sisältää henkilötietoja. CSV-vienti käsittelee kaava-alkuja, mutta taulukkolaskentaohjelmien tulkinta vaihtelee. Tuo kentät tekstinä ja tarkista sisältö ennen jakamista. [OWASP ja CSV](https://owasp.org/www-community/attacks/CSV_Injection).
 
 ## Häiriötiedotteet ja hakusanat
 

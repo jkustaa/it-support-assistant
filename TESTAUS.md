@@ -1,5 +1,11 @@
 # Testaus 16.12.2026
 
+## Versio 1.0.0
+
+Paikallisesti läpäistiin 80 Python-testiä kaikilla lisäosilla, 4 Node-testiä ja 13 Chrome-selaintestiä. Testit kattavat muun muassa roolirajaukset, salatun siirron, väärän salasanan, vieraan avaimen, muutetun sisällön, vanhentuneen hyväksynnän sekä raportoinnin. Tulostus testattiin selaimen tulostustyyleillä ja PDF-tulosteella. Käyttöjärjestelmän tallennusikkunaa ei automatisoitu.
+
+Erillisellä testikannalla kokeiltiin alustusta, esimerkkituonnin perumista, kahden ohjeen hyväksyntää ja allekirjoitusavaimen luontia. Esittelyn molemmat roolit tarkistettiin 320, 375, 768 ja 1024 pikselin leveyksillä. Paikallinen päivitys kokeiltiin varmuuskopion jälkeen ilman verkkolatauksia. Ulkopuolista tietoturva-auditointia ei tehty.
+
 Intel MacBook Air, 8 Gt RAM, macOS ja Python 3.12. Vain kuvitteellista aineistoa.
 
 ## Versio 0.9.0
