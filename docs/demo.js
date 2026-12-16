@@ -233,6 +233,7 @@ function simulation() {
 }
 if (typeof module !== "undefined") module.exports = simulation;
 else {
+  const ratings = new Map();
   const api = simulation(),
     ids = [],
     seen = new Set(),
@@ -268,6 +269,16 @@ else {
   }
   function mode(staff) {
     if (!$("workspace").hidden && !leave()) return;
+    $("summary").hidden = !staff;
+    $("summary").textContent = ratings.size
+      ? "Tämän kokeilun palaute · " +
+        [...ratings]
+          .map(
+            ([key, counts]) =>
+              key + " hyödyllinen " + counts[0] + ", ei auttanut " + counts[1],
+          )
+          .join(" · ")
+      : "Ei ohjepalautetta tässä kokeilussa.";
     $("self").hidden = staff;
     $("workspace").hidden = !staff;
     $("user").setAttribute("aria-pressed", String(!staff));
@@ -371,7 +382,12 @@ else {
     $("choices").hidden = false;
     for (const [id, title, , body] of fresh.slice(0, 2)) {
       seen.add(id);
-      say(id + " · " + title + "\n" + body);
+      const box = say(id + " · " + title + "\n" + body);
+      rateArticle(box, id, (helpful) => {
+        const counts = ratings.get(id) || [0, 0];
+        counts[helpful ? 0 : 1]++;
+        ratings.set(id, counts);
+      });
     }
   };
   $("draft").onsubmit = async (e) => {

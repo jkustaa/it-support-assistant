@@ -138,6 +138,7 @@ const catalog = {
     "wifii": "wifi",
     "wifissä": "wifi",
     "langatonta": "wlan",
+    "sähköpostini": "sähköposti",
     "sähköpostiini": "sähköposti",
     "sähköpostitili": "sähköposti",
     "sahkoposti": "sähköposti",
@@ -147,6 +148,10 @@ const catalog = {
     "vpnää": "vpn"
   },
   "phrases": {
+    "tallennuskapasiteetti on käytetty": "levytila",
+    "en näe itseäni videopalaverissa": "kamera",
+    "paperille ei tule": "tulostus",
+    "paperille ei ilmesty": "tulostus",
     "wi-fi": "wifi",
     "ei kuule mua": "mikrofoni",
     "ei kuule minua": "mikrofoni",

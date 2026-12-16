@@ -18,6 +18,7 @@ from http.client import HTTPConnection, HTTPException
 
 from threading import Lock
 
+import quality
 import agents
 import privacy
 import library
@@ -74,7 +75,7 @@ def rank(rows, query):
     )
 
 
-def chat(db, history):
+def chat(db, history, *, keyword_only=None):
     history = [privacy.protect(text) for text in history]
     query = history[-1]
     matches = support.search(db, query)
@@ -116,6 +117,10 @@ def chat(db, history):
         "tai täydennä tukipyyntö.",
         sources=[],
     )
+    if keyword_only is None:
+        keyword_only = os.getenv("SUPPORT_KEYWORD_ONLY") == "1"
+    if keyword_only:
+        return miss
     if not LOCK.acquire(blocking=False):
         return dict(
             answer="Paikallinen malli on varattu. Yritä hetken päästä uudelleen.",
@@ -192,7 +197,9 @@ def process(db, path, data, owner=None, scope=None):
     if path == "/assist":
         return agents.document(data)
     if path == "/stats":
-        return agents.statistics(db)
+        return dict(
+            agents.statistics(db), ratings=quality.summary(db), usage=quality.usage(db)
+        )
     if path == "/mask":
         text = privacy.protect(data.get("text"))
         if len(text) > 600:
@@ -247,6 +254,7 @@ class Application:
             raise ValueError("Use HTTPS for remote access")
         self.secure = self.origin.startswith("https:")
         self.cookie = "__Host-support" if self.secure else "support_local"
+        self.ballots = quality.Ballots()
         self.sessions = identity.Sessions()
         self.entra = entra.configured(self.origin)
 
@@ -294,6 +302,12 @@ class Application:
             db, cookies[self.cookie].value, env.get("HTTP_X_CSRF", ""), path
         )
         env["support.actor"] = name
+        if path == "/configure":
+            result = quality.configure(db, data)
+            identity.event(db, name, "knowledge configuration")
+            return result, []
+        if path == "/feedback":
+            return self.ballots.vote(db, env["HTTP_X_CSRF"], data), []
         if path == "/audit":
             return dict(
                 events=db.execute(
@@ -335,7 +349,17 @@ class Application:
                 or data.get("resolution")
             ):
                 raise identity.Denied()
-        return process(db, path, data, name, name if role == "requester" else None), []
+        result = process(db, path, data, name, name if role == "requester" else None)
+        if path == "/chat":
+            try:
+                quality.count_reply(db, result)
+            except sqlite3.Error:
+                pass  # A missed counter must not prevent assistance.
+        if path == "/chat" and result["sources"]:
+            result["receipts"] = self.ballots.issue(
+                env["HTTP_X_CSRF"], result["sources"]
+            )
+        return result, []
 
     def __call__(self, env, start):
         def reply(status, data=None, extra=(), mime="application/json"):

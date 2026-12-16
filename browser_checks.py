@@ -90,6 +90,21 @@ class BrowserChecks(unittest.TestCase):
         self.click("IT-tuki")
         expect(p.get_by_role("button", name="Avoimet 6")).to_be_visible()
 
+    def test_demo_feedback_and_related_cases(self):
+        p = self.visit()
+        self.click("VPN ei yhdistä")
+        self.click("KB-005 · Kyllä")
+        expect(p.locator("#answer")).to_contain_text("Kiitos palautteesta")
+        self.click("Ei auttanut")
+        p.locator("#impact").fill("Etätyö")
+        p.locator("#tried").fill("Testi")
+        self.click("Vahvista ja luo esimerkkipyyntö")
+        self.click("IT-tuki")
+        expect(p.locator("#summary")).to_contain_text("KB-005 hyödyllinen 1")
+        expect(p.get_by_text("Mahdollisesti sama ongelma", exact=False)).to_be_visible()
+        self.click("#1048 · Etäyhteys ei muodostu")
+        expect(p.get_by_role("heading", name="Etäyhteys ei muodostu")).to_be_visible()
+
     def test_mobile_self_service(self):
         p = self.visit(width=375)
         self.click("Muut ei kuule mua")
@@ -136,7 +151,7 @@ class BrowserChecks(unittest.TestCase):
         self.click("IT-tuki")
         expect(p.get_by_role("button", name="Avoimet 6")).to_be_visible()
 
-    def test_local_requester(self):
+    def login_local(self, role):
         folder = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(patch.object(vault, "KEY", folder / "key"))
         self.enterContext(patch.object(vault, "DATABASE", folder / "test.db"))
@@ -145,14 +160,36 @@ class BrowserChecks(unittest.TestCase):
         password = secrets.token_urlsafe(24)
         with closing(vault.connect(create=True)) as db:
             support.initialize(db)
-            identity.create(db, "demo", "requester", password, reset=False)
+            identity.create(db, "demo", role, password, reset=False)
         p = self.visit(local=True)
         p.get_by_label("Käyttäjätunnus").fill("demo")
         p.get_by_label("Salasana", exact=True).fill(password)
         self.click("Kirjaudu")
+        return p
+
+    def test_admin_vocabulary_and_statistics(self):
+        p = self.login_local("admin")
+        self.click("Ohjepankki")
+        p.get_by_label("Uusi hakusana").fill("printterii")
+        p.once("dialog", lambda d: d.accept())
+        self.click("Hyväksy hakusana")
+        expect(p.get_by_text("Poista printterii · KB-001")).to_be_visible()
+        self.click("Sulje")
+        p.locator("#msg").fill("printterii")
+        self.click("Lähetä")
+        self.click("KB-001 · Ei")
+        expect(p.locator("#log")).to_contain_text("Kiitos palautteesta")
+        self.click("Tilastot")
+        expect(p.locator("#content")).to_contain_text("Ei auttanut 1")
+        expect(p.locator("#content")).to_contain_text("Ohje löytyi 1")
+
+    def test_local_requester(self):
+        p = self.login_local("requester")
         p.get_by_label("Viesti", exact=True).fill("Muut ei kuule mua")
         self.click("Lähetä")
         expect(p.locator("#log")).to_contain_text("KB-003")
+        self.click("KB-003 · Kyllä")
+        expect(p.locator("#log")).to_contain_text("Kiitos palautteesta")
         p.once("dialog", lambda d: d.accept())
         self.click("Ongelma ratkesi")
         expect(p.locator("#issue")).to_have_value("")

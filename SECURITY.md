@@ -1,4 +1,20 @@
-# Tietoturva 0.7.0
+# Tietoturva 0.8.0
+
+## Säilytysajat
+
+**Tukipyyntöjä ei poisteta oletuksena.** Ensikäynnistyksen jälkeen ylläpitäjä voi tarkistaa esimerkiksi 365 päivän vaikutuksen. Komento näyttää lukumäärän eikä poista tietoja.
+
+```sh
+.venv/bin/python manage.py retention-preview 365
+```
+
+Ota ajastus käyttöön vain organisaation hyväksymän säilytyspäätöksen jälkeen. Aseta palveluprosessin ympäristömuuttujaksi `SUPPORT_RETENTION_DAYS` kokonaislukuna 30–3650. Poista asetus ja käynnistä palvelu uudelleen, kun haluat lopettaa ajastuksen. Esikatselu ei lukitse myöhempää kohdejoukkoa.
+
+- Uuden automaattisen kopion palautustarkistuksen jälkeen ohjelma poistaa pysyvästi aktiivisesta kannasta ratkaistut pyynnöt ja niiden tapahtumat, jos sekä ratkaisu että viimeisin merkintä ovat rajaa vanhempia. Ensimmäinen ajo voi tapahtua heti käynnistyksessä. Avoimet pyynnöt säilyvät. Poistettuja numeroita ei anneta uusille pyynnöille samassa kannassa.
+- Poisto ei siivoa laitteita, erikseen hyväksyttyjä ohjeita, tunnuksia, valvontalokia, levyltä palautettavia jälkiä tai vanhoja varmuuskopioita. Seitsemän viimeistä automaattikopiota säilytetään. Manuaaliset kopiot säilyvät, kunnes ylläpito poistaa ne. Tarkista säilytys myös palautuksen jälkeen.
+- Päivittäiset laskurit sisältävät vastausluokkien määrät ja ohjetunnuksittain myönteisten sekä kielteisten arvioiden määrät. Niihin ei tallenneta viestejä, käyttäjätunnuksia tai istuntotietoja. Yli 90 päivän jakson ulkopuoliset laskurit siivotaan onnistuneen automaattivarmistuksen jälkeen myös ilman tukipyyntöjen poistoasetusta.
+- Arvio vaatii kirjautumisen, CSRF-tarkistuksen ja istuntoon sidotun kertakäyttöisen palautetunnisteen. Tunniste kelpaa enintään 15 minuuttia. Uudesta hausta saa uuden tunnisteen. Luvut eivät mittaa yksilöitä. Pienessä ryhmässä ulkopuolinen tieto voi auttaa yhdistämään tapahtumia. Älä käytä lukuja henkilöarviointiin.
+- Paikalliset hakusanat ja lisäohjeet vaativat ylläpitäjän vahvistuksen. Vanhentunut ohje jää ylläpitonäkymään, mutta poistuu uusista hauista. Jo näytettyä ohjetta tai käynnissä olevaa hakua ei peruta. Hakusanaan ei saa sisällyttää henkilötietoja. Palaute ei muuta ohjeita tai mallia itsenäisesti.
 
 ## Ohjehaku ja tiedon minimointi
 

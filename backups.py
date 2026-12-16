@@ -88,17 +88,25 @@ def snapshot(auto=False):
 
 def scheduled():
     import identity
+    import quality
 
     while True:
+        stage = "backup"
         try:
             if snapshot(True):
                 with closing(vault.connect()) as db:
                     identity.event(db, "system", "backup verified")
+                    stage = "retention"
+                    count = quality.after_backup(
+                        db, os.getenv("SUPPORT_RETENTION_DAYS")
+                    )
+                    if count:
+                        identity.event(db, "system", "retired tickets " + str(count))
         except Exception:
-            print("Backup failed. Check storage and key.", flush=True)
+            print(stage + " failed. Check settings, storage and key.", flush=True)
             try:
                 with closing(vault.connect()) as db:
-                    identity.event(db, "system", "backup failed")
+                    identity.event(db, "system", stage + " failed")
             except Exception:
                 pass
         time.sleep(3600)

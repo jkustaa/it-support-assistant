@@ -196,6 +196,7 @@ function bubble(text, style = "") {
   p.className = style;
   logBox.append(p);
   logBox.scrollTop = logBox.scrollHeight;
+  return p;
 }
 examples.onclick = (e) => {
   if (e.target.tagName === "BUTTON") {
@@ -259,8 +260,15 @@ chatForm.onsubmit = async (e) => {
     fresh.forEach(([id]) => seen.add(id));
     bubble(data.answer);
     byId("feedback").hidden = !fresh.length || Boolean(saved);
-    for (const [key, title, solution] of fresh)
-      bubble(key + " · " + title + "\n" + solution, "source");
+    for (const [key, title, solution] of fresh) {
+      const box = bubble(key + " · " + title + "\n" + solution, "source");
+      const receipt = data.receipts?.[key];
+      if (receipt)
+        rateArticle(box, key, (helpful) =>
+          post("/feedback", { receipt, helpful }),
+        );
+    }
+    logBox.scrollTop = logBox.scrollHeight;
   } catch {
     bubble("Yhteys paikalliseen palvelimeen epäonnistui.");
   } finally {
@@ -620,6 +628,45 @@ async function view(title, path, payload, render) {
 }
 byId("openStats").onclick = () =>
   view("Palvelutasot", "/stats", {}, (data) => {
+    add("h3", "Chatin vastaukset · 90 päivää");
+    const [hit, miss, handoff] = data.usage;
+    add(
+      "p",
+      "Ohje löytyi " +
+        hit +
+        " · Ilman ohjetta " +
+        miss +
+        " · Ohjaus lomakkeelle " +
+        handoff,
+    );
+    add(
+      "small",
+      "Laskenta koskee palvelimen vastauksia. Ilman ohjetta jäävät myös mallipalvelun virheet.",
+    );
+    add("h3", "Ohjepalaute · 90 päivää");
+    add(
+      "small",
+      "Vapaaehtoiset arviot. Luvut kertovat arvioista, eivät käyttäjien tai ratkaistujen pyyntöjen määrästä.",
+    );
+    const votes = data.ratings.reduce((n, [, yes, no]) => n + yes + no, 0);
+    const yes = data.ratings.reduce((n, [, count]) => n + count, 0);
+    add(
+      "p",
+      votes
+        ? yes +
+            " / " +
+            votes +
+            " arviota myönteisiä (" +
+            Math.round((100 * yes) / votes) +
+            " %)"
+        : "Ei palautetta tällä jaksolla.",
+    );
+    for (const [key, positive, negative] of data.ratings)
+      add(
+        "div",
+        key + " · Hyödyllinen " + positive + " · Ei auttanut " + negative,
+      );
+    add("h3", "Tukipyynnöt");
     const total = Object.values(data.states).reduce((a, b) => a + b, 0);
     add("strong", total === 1 ? "1 tukipyyntö" : total + " tukipyyntöä");
     add(
@@ -734,6 +781,44 @@ byId("reuse").onclick = () => {
 };
 byId("openLibrary").onclick = () =>
   view("Ohjepankki", "/library", {}, (data) => {
+    const configure = async (payload, question) => {
+      if (!confirm(question)) return;
+      const request = generation;
+      await post("/configure", { ...payload, confirmed: true });
+      if (request === generation) byId("openLibrary").click();
+    };
+    add("h3", "Paikallinen sanasto");
+    add(
+      "small",
+      "Lisää tarkistettu yleinen sanamuoto tai kirjoitusvirhe paikalliseen chatiin. Käytä 4–32 kirjainta ilman nimiä tai tunnisteita.",
+    );
+    const term = add("input", "");
+    term.placeholder = "Esim. printterii";
+    term.maxLength = 32;
+    term.setAttribute("aria-label", "Uusi hakusana");
+    const target = add("select", "");
+    target.setAttribute("aria-label", "Hakusanan ohje");
+    for (const [id, title] of data.articles)
+      target.add(new Option(id + " · " + title, id));
+    action("Hyväksy hakusana", () => {
+      const word = term.value.trim().toLowerCase();
+      if (!/^[a-zåäö]{4,32}$/.test(word)) {
+        statusLine.textContent = "Kirjoita yksi sana, 4–32 kirjainta.";
+        return;
+      }
+      return configure(
+        { article: target.value, word },
+        "Liitetäänkö sana " +
+          word +
+          " ohjeeseen " +
+          target.value +
+          " kaikille käyttäjille?",
+      );
+    });
+    for (const [word, article] of data.vocabulary)
+      action("Poista " + word + " · " + article, () =>
+        configure({ article, word, remove: true }, "Poistetaanko hakusana?"),
+      );
     add("h3", "Valmistajan ohjeet");
     if (!Object.keys(data.catalog).length)
       add(
@@ -759,10 +844,39 @@ byId("openLibrary").onclick = () =>
     add("h3", "Hyväksytyt lisäohjeet");
     if (!data.cards.length)
       add("small", "Voit tehdä ohjeen myös avaamalla ratkaistun tukipyynnön.");
-    for (const [card, title, source, date, solution] of data.cards) {
+    for (const [
+      card,
+      title,
+      source,
+      date,
+      solution,
+      expires,
+      expired,
+    ] of data.cards) {
       add("h4", title);
       add("small", card + " · " + source + " · " + date + " UTC");
       add("p", solution);
+      add(
+        "strong",
+        (expired ? "Pois hausta · " : "Haussa · ") +
+          "Vanhenee " +
+          expires +
+          " UTC",
+      );
+      const duration = add("select", "");
+      duration.setAttribute("aria-label", "Voimassaolo " + card);
+      for (const days of [180, 30, 90, 365, 0])
+        duration.add(
+          new Option(days ? days + " päivää" : "Pois hausta heti", days),
+        );
+      action("Päivitä voimassaolo", () =>
+        configure(
+          { article: card, days: Number(duration.value) },
+          Number(duration.value)
+            ? "Vahvistatko tarkistaneesi ohjeen ja sen lähteen?"
+            : "Poistetaanko ohje hausta?",
+        ),
+      );
       action("Poista ohje", async () => {
         if (
           !confirm(

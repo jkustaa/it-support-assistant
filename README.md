@@ -2,7 +2,7 @@
 
 Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tukipyynnön suoraan. Tukihenkilö käsittelee pyynnöt ja seuraa ratkaisuaikoja. Ylläpitäjä tarkistaa yhteiseen hakuun päätyvät ohjeet.
 
-**0.7.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
+**0.8.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
 
 ## Kokeile IT-tukea käyttäjänä ja tukihenkilönä
 
@@ -13,6 +13,10 @@ Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tuki
 3. Vaihda näkymään **IT-tuki**. Valitse luomasi pyyntö, vaihda tilaksi **Ratkaistu**, kirjaa ratkaisu ja tallenna. Palaa **Käyttäjä**-näkymään lukemaan vastaus.
 4. Kokeile myös suoraa polkua **Tee tukipyyntö**. Kirjoita ongelmaksi ”VPN ei yhdistä”. Selain ehdottaa ohjetta jo kirjoittaessa.
 
+### Kokeile uutta palautetta ja häiriöiden tunnistamista
+
+Aloita alusta ja valitse **VPN ei yhdistä**. Anna ohjeelle arvio **Kyllä** tai **Ei**. Valitse **Ei auttanut** ja luo esimerkkipyyntö. Avaa **IT-tuki**. Näet kokeilusi palautteen ja ehdotuksen verrata uutta pyyntöä etäyhteyspyyntöön #1048. Päivittäminen tyhjentää myös arviot.
+
 ### Ohjattu harjoitus IT-tuen näkymässä
 
 1. Ota etäyhteyspyyntö #1048 työn alle. Tarkista vaikutus, jo kokeillut vaiheet ja laite LT-014.
@@ -20,6 +24,30 @@ Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tuki
 3. Tarkista tapahtumat ja ratkaistujen määrä. Avaa **Laitteet** ja katso, mitä muita pyyntöjä samaan laitteeseen liittyy.
 
 Esittelyssä on yhdeksän pyyntöä ja kuusi laitetta kuvitteellisesta yrityksestä. Käytä vain keksittyjä tietoja. Sivun päivitys palauttaa lähtötilanteen. Käyttöliittymä on yhteinen paikallisen hallintapaneelin kanssa. GitHub Pages -versio simuloi tallennuksen selaimessa. Kirjautumista, tietokantaa ja tekoälyhakua voi kokeilla paikallisesti.
+
+## Kevyt käyttö ilman mallikutsuja
+
+Jos koneessa on vähän muistia, käynnistä palvelu seuraavasti. Pysäytä ensin mahdollinen käynnissä oleva palvelu.
+
+```sh
+SUPPORT_KEYWORD_ONLY=1 .venv/bin/python app.py
+```
+
+Perusohjeet, paikalliset hakusanat ja tukipyynnöt toimivat edelleen. Jos sopivaa ohjetta ei löydy, käyttäjä voi tarkentaa kysymystä tai täyttää pyynnön heti. Tavallinen käynnistys käyttää tarvittaessa paikallista Ollamaa. Mallit ajetaan peräkkäin.
+
+## Ohjeiden laadun seuranta 0.8.0
+
+| Rooli | Käyttö |
+| --- | --- |
+| Käyttäjä | Arvioi halutessasi yksittäinen chat-ohje. Arvio on erillinen keskustelun lopettamisesta ja pyynnön tekemisestä. |
+| IT-tuki | **Tilastot** näyttää 90 UTC-kalenteripäivän vastausmäärät ja ohjekohtaiset arviot. Esimerkiksi 7 myönteistä arviota kymmenestä kertoo arvioijien kokemuksesta. Se ei kerro montako tukipyyntöä vältettiin. |
+| IT-tuki | **Hallintapaneeli** näyttää avoimella pyynnöllä enintään viisi muuta avointa pyyntöä, joiden luontiajat eroavat enintään vuorokauden. Ehdotukseen riittää sama laite, sama kuvaus tai sama perusohje. Vertailu käyttää työjonon kuvauksista enintään 120 merkkiä. Tarkista ehdotus itse. Pyyntöjä ei yhdistetä automaattisesti. |
+| Ylläpitäjä | **Ohjepankki → Paikallinen sanasto** liittää yhden yleisen sanan valittuun ohjeeseen. Kokeile sanaa ”printterii” ja tulostusohjetta. Hakusanan voi poistaa. Sanasto vaikuttaa paikalliseen chatiin ja komentorivihakuun. Selaimessa kirjoittaessa näytetään vain julkisen sanaston ehdotuksia. |
+| Ylläpitäjä | **Hyväksytyt lisäohjeet** näyttää vanhenemispäivät. Tarkista sisältö ja lähde ennen uusimista. Voimassaolo alkaa päivityspäivästä ja päättyy ilmoitetun päivän alussa UTC-ajassa. Voit myös keskeyttää näkyvyyden heti. |
+
+**Päivitys versiosta 0.7.0.** Pysäytä sovellus, ota kopio komennolla `.venv/bin/python manage.py backup`, päivitä tiedostot ja suorita `uv sync --locked` ja `.venv/bin/python app.py`. Säilytä tarvittavat lisäosat. Ensikäynnistys lisää tilastot, sanaston ja ohjeiden voimassaolon. Aiemmat lisäohjeet saavat 180 päivää ensimmäisestä päivityksestä. Tarkista ne heti, jos ajantasaisuus on epävarma. Uusien lisäohjeiden oletus on 180 päivää. Julkaisuun sisältyvät 18 perusohjetta päivitetään koodin mukana.
+
+Ratkaistujen tukipyyntöjen automaattinen poisto on oletuksena pois päältä. [Säilytysaika ja esikatselu](SECURITY.md#säilytysajat). [Hakulaadun mittaaminen](TESTAUS.md).
 
 ## Miten ohje löytyy ja mitä tallentuu?
 
@@ -39,7 +67,7 @@ Julkinen esittely käyttää vain selaimen muistia ja 18 kuvitteellista perusohj
 
 Malli ei kouluttaudu viesteillä. Ylläpitäjä voi yleistää tarkistetun ratkaisun ohjepankkiin. Lisää yleiset sanamuodot ja kirjoitusvirheet vain keksittyinä esimerkkeinä tiedoston `support.py` sanastoihin ja testaa myös väärät osumat. Päivitä julkiset perusohjeet komennolla `.venv/bin/python demo_catalog.py`. Vienti käyttää lähdekoodin vakioita. Älä lisää vakioihin organisaation omia tietoja.
 
-Versiosta 0.6.0 päivitettäessä pysäytä sovellus, ota varmuuskopio, päivitä tiedostot ja suorita `uv sync --locked` sekä `.venv/bin/python app.py`. Säilytä tarvittavat lisäosat. Uusia mallilatauksia tai kantamuunnosta ei tarvita.
+Myös versiosta 0.6.0 voi päivittää yllä kuvatulla tavalla.
 
 ## Hallintapaneeli 0.6.0
 

@@ -37,7 +37,7 @@ class WebTests(unittest.TestCase):
             {"embeddings": [[1, 0]] + [[0, 1]] * 17 + [[1, 0]]},
             {"message": {"content": '{"relevant":true,"answer":"unapproved"}'}},
         ]
-        result = app.chat(self.db, ["Paperille ei tule mitään"])
+        result = app.chat(self.db, ["Asiakirjan siirto keskeytyy"])
         self.assertFalse(result["sources"])
         self.assertNotIn("unapproved", str(result))
 
@@ -94,7 +94,7 @@ class WebTests(unittest.TestCase):
             {"embeddings": [[1, 0]] + [[0, 1]] * 17 + [[1, 0]]},
             TimeoutError(),
         ]
-        result = app.chat(self.db, ["Paperille ei tule mitään"])
+        result = app.chat(self.db, ["Asiakirjan siirto keskeytyy"])
         self.assertIn("Ollama", result["answer"])
         self.assertFalse(result["sources"])
 

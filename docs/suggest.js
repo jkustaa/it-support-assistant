@@ -47,3 +47,31 @@ function watchDraft(input, excluded, enabled) {
   });
   return reset;
 }
+
+// A rating is independent of closing the chat or filing a ticket.
+function rateArticle(parent, key, submit) {
+  const line = document.createElement("span");
+  line.className = "rating";
+  line.setAttribute("role", "status");
+  line.append("Oliko ohje hyödyllinen? ");
+  for (const [name, helpful] of [
+    ["Kyllä", true],
+    ["Ei", false],
+  ]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = name;
+    b.setAttribute("aria-label", key + " · " + name);
+    b.onclick = async () => {
+      line.replaceChildren("Lähetetään…");
+      try {
+        await submit(helpful);
+        line.textContent = "Kiitos palautteesta.";
+      } catch {
+        line.textContent = "Palautetta ei voitu tallentaa. Voit silti jatkaa.";
+      }
+    };
+    line.append(b);
+  }
+  parent.append(line);
+}

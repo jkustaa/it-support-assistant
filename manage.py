@@ -45,6 +45,7 @@ def main():
             cmd.add_argument("name")
         if action == "create":
             cmd.add_argument("role", choices=identity.ROLES)
+    commands.add_parser("retention-preview").add_argument("days", type=int)
     commands.add_parser("backup")
     check = commands.add_parser("check")
     check.add_argument("source", type=Path)
@@ -62,6 +63,12 @@ def main():
     entra.add_argument("oid")
     args = parser.parse_args()
     action = args.action
+    if action == "retention-preview":
+        from quality import retention
+
+        with closing(vault.connect()) as db:
+            print("Poistettavia ratkaistuja pyyntöjä:", retention(db, args.days))
+        return
     if action == "backup":
         print(backups.snapshot())
         return

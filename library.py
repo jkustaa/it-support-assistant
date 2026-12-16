@@ -4,6 +4,7 @@ import os
 import re
 import secrets
 import privacy
+import quality
 import importer
 from workflow import number, Conflict
 
@@ -13,18 +14,26 @@ def initialize(db):
         id TEXT PRIMARY KEY, title TEXT NOT NULL, keywords TEXT NOT NULL,
         solution TEXT NOT NULL, source TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP)""")
 
+    quality.initialize(db)
+
 
 def rows(db):
     return db.execute("""SELECT id,title,keywords,solution FROM articles
-        UNION ALL SELECT id,title,keywords,solution FROM cards ORDER BY id""").fetchall()
+        UNION ALL SELECT id,title,keywords,solution FROM cards WHERE expires>date('now') ORDER BY id""").fetchall()
 
 
 def process(db, path, data):
     if path == "/library":
         return dict(
+            vocabulary=db.execute(
+                "SELECT word,article FROM vocabulary ORDER BY word"
+            ).fetchall(),
+            articles=db.execute(
+                "SELECT id,title FROM articles UNION ALL SELECT id,title FROM cards WHERE expires>date('now') ORDER BY id"
+            ).fetchall(),
             catalog=importer.CATALOG if os.getenv("SUPPORT_WEB") == "1" else {},
             cards=db.execute(
-                "SELECT id,title,source,created,solution FROM cards ORDER BY created DESC"
+                "SELECT id,title,source,created,solution,expires,expires<=date('now') FROM cards ORDER BY created DESC"
             ).fetchall(),
         )
     if path == "/preview":
@@ -49,6 +58,7 @@ def process(db, path, data):
                 "DELETE FROM cards WHERE id=?", (data.get("card"),)
             ).rowcount:
                 raise Conflict()
+            db.execute("DELETE FROM vocabulary WHERE article=?", (data.get("card"),))
         return {}
     if path != "/approve":
         raise ValueError()
@@ -81,7 +91,7 @@ def process(db, path, data):
     key = "OH-" + secrets.token_hex(5)
     with db:
         db.execute(
-            "INSERT INTO cards(id,title,keywords,solution,source) VALUES(?,?,?,?,?)",
+            "INSERT INTO cards(id,title,keywords,solution,source,expires) VALUES(?,?,?,?,?,date('now','+180 days'))",
             (key, title.strip(), keywords.casefold(), solution.strip(), source),
         )
     return dict(id=key)

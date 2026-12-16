@@ -2,6 +2,34 @@
 
 Intel MacBook Air, 8 Gt RAM, macOS ja Python 3.12. Vain kuvitteellista aineistoa.
 
+## Versio 0.8.0
+
+66 Python-testiä (kaikki lisäosat), 4 Node-testiä ja 7 Chrome-testiä läpäistiin paikallisesti. Selaimessa kokeiltiin muun muassa ylläpitäjän sanastomuutosta, palautteen näkymistä tilastoissa ja vertailua saman aiheen avoimeen pyyntöön. Väliaikaisessa tietokannassa tarkistettiin vanheneminen ja uusiminen, roolit, palautetunnisteen kertakäyttöisyys, tilastojen aikarajat, poistojen esikatselu, aktiivisten tapausten säilyminen ja se, ettei poistetun pyynnön numeroa käytetä uudelleen. Tuotantodataa ei poistettu. Koko varmistusajastimen vuorokausikiertoa ei odotettu.
+
+### Löytääkö haku oikean ohjeen?
+
+```sh
+.venv/bin/python evaluate.py --offline
+.venv/bin/python evaluate.py
+.venv/bin/python evaluate.py --offline --transfer
+.venv/bin/python evaluate.py --transfer
+```
+
+Samat kysymykset ajetaan muistitietokannassa yksi kerrallaan. Oikeaksi lasketaan odotettu ensimmäinen ohje tai perusteltu osumatta jääminen aihepiirin ulkopuolella. Puuttuva ohje, väärä ohje ja palveluvirhe erotellaan. Poistumiskoodi 1 tarkoittaa vähintään yhtä poikkeamaa. GitHub Actions ajaa vain 18 perustapauksen testin ilman malleja. Muut yllä olevat ajot ovat erillisiä laatumittauksia.
+
+Ensimmäiset 14 tapausta tuottivat avainsanoilla 12 ja Ollaman kanssa 13 oikeaa. Yhteen sähköpostihakuun kului 41,1 sekuntia. Kahden sanastokorjauksen ja neljän uuden kysymyksen jälkeen molemmat saivat 16/18. Malliavusteinen ajo kesti 32,0 sekuntia. Tallennustilaa ja kameraa koskevat sanamuodot puuttuivat yhä. Ne lisättiin yleiseen sanastoon.
+
+Lopullinen 18 kysymyksen sarja mittaa tunnettujen tapausten toimivuutta. Sanastoa kehitettiin juuri näillä esimerkeillä. Erillinen neljän kysymyksen sarja kokeilee kolmea uutta muotoilua ja yhtä asiaankuulumatonta kysymystä. Sen perusteella ei muutettu hakusanoja. Aineisto on liian pieni yrityskäytön tarkkuuden arviointiin.
+
+| Lopullinen aineisto | Avainsanat | Avainsanat ja paikallinen Ollama |
+| --- | --- | --- |
+| 18 tunnettua tapausta | 18/18, alle 0,01 s | 18/18, 31,27 s |
+| 4 erillistä kokeilua | 1/4, alle 0,01 s | 1/4, 45,60 s |
+
+Ajat ovat kaikkien hakujen yhteisaikoja ilman selainta ja kirjautumista. Mallit olivat qwen3-embedding:0.6b ja qwen2.5:3b. Avainsanaosuma ohittaa molemmat mallit. Kun avainsana puuttuu, vektorihaku voi hylätä ehdokkaan jo ennen luokittelua. Tulokset koskevat koko hakuketjua.
+
+Molemmilla tavoilla lomapäiviä koskeva kysymys jätettiin oikein ilman ohjetta. Uudet muotoilut mikrofonista, levytilasta ja etäverkosta jäivät ilman sopivaa ehdotusta. Vääriä ensimmäisiä ohjeita ei tullut. Aineisto ei osoita mallin yleistä hyödyttömyyttä tai luotettavuutta. Käytännössä epäselvässä tilanteessa käyttäjän on voitava siirtyä nopeasti tukipyyntöön.
+
 ## Versio 0.7.0
 
 Paikallinen ajo kaikilla lisäosilla läpäisi 58 Python-testiä, 4 Node-testiä ja 5 Playwright-testiä. Ruff ja ohjelmakoodista muodostetun selainluettelon vertailu läpäistiin. Selaintestit käyttävät asennettua Google Chromea, väliaikaista SQLCipher-kantaa, satunnaista testitunnuksen salasanaa ja paikallisia portteja. Testit eivät tarvitse käyttäjän selainprofiilia, mallipalvelua tai pilvitunnuksia.

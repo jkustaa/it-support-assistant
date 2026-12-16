@@ -345,6 +345,34 @@ function mountDesk(host, api, demo = false) {
       el(p, "b", label + "  ");
       p.append(value);
     }
+    if (t.state !== solved) {
+      const ids = new Set(bundledMatches(t.issue).map(([id]) => id));
+      const similar = data.tickets.filter(
+        (r) =>
+          r.id !== t.id &&
+          r.state !== solved &&
+          Math.abs(
+            Date.parse(r.created_at.replace(" ", "T") + "Z") -
+              Date.parse(t.created_at.replace(" ", "T") + "Z"),
+          ) <= 86400000 &&
+          ((t.device && t.device === r.device) ||
+            r.issue.toLowerCase() === t.issue.toLowerCase() ||
+            bundledMatches(r.issue).some(([id]) => ids.has(id))),
+      );
+      if (similar.length) {
+        const related = el(detail, "div", "", "info");
+        el(related, "b", "Mahdollisesti sama ongelma · " + similar.length);
+        el(
+          related,
+          "div",
+          "Avoimet pyynnöt enintään vuorokauden välein. Tarkista yhteys ennen toimenpiteitä.",
+        );
+        for (const r of similar.slice(0, 5))
+          btn(related, "#" + r.id + " · " + r.issue, () =>
+            change(false, 4, r.id),
+          );
+      }
+    }
     const row = el(detail, "div", "", "fields"),
       owner = field(row, "Vastuuhenkilö", t.assigned, ["", ...data.staff]),
       state = field(row, "Tila", t.state, [

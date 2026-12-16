@@ -138,8 +138,8 @@ def process(db, path, data, owner=None, scope=None):
         if path == "/save":
             key = db.execute(
                 """
-                INSERT INTO tickets(owner,issue,impact,attempted,priority,state,resolution,resolved_at)
-                VALUES(?,?,?,?,?,?,?,CASE WHEN ?='Ratkaistu' THEN CURRENT_TIMESTAMP END)""",
+                INSERT INTO tickets(id,owner,issue,impact,attempted,priority,state,resolution,resolved_at)
+                VALUES((SELECT max(highest,coalesce((SELECT max(id) FROM tickets),0))+1 FROM retired),?,?,?,?,?,?,?,CASE WHEN ?='Ratkaistu' THEN CURRENT_TIMESTAMP END)""",
                 (owner, *values),
             ).lastrowid
             desk.record(db, key, owner, "Pyyntö luotu")

@@ -16,6 +16,7 @@ HASHER = PasswordHasher(time_cost=3, memory_cost=32768, parallelism=1)
 DUMMY = HASHER.hash(secrets.token_urlsafe(32))
 WORK = BoundedSemaphore(2)
 COMMON = {
+    "/feedback",
     "/logout",
     "/mfa/start",
     "/mfa/confirm",
@@ -28,7 +29,15 @@ COMMON = {
     "/save",
 }
 STAFF = {"/stats", "/update", "/desk", "/case", "/asset"}
-ADMIN = {"/audit", "/approve", "/withdraw", "/preview", "/candidate", "/library"}
+ADMIN = {
+    "/configure",
+    "/audit",
+    "/approve",
+    "/withdraw",
+    "/preview",
+    "/candidate",
+    "/library",
+}
 
 
 class Denied(Exception):

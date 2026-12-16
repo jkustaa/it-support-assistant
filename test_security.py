@@ -57,6 +57,8 @@ class VaultTests(unittest.TestCase):
             )
             db.execute("DROP TABLE ticket_events")
             db.execute("DROP TABLE devices")
+            for table in ("ratings", "vocabulary", "retired", "usage_counts"):
+                db.execute("DROP TABLE " + table)
         vault.migrate()
         content = vault.DATABASE.read_bytes()
         self.assertNotIn(b"Legacy case", content)
@@ -206,6 +208,20 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(self.request("/stats")["levels"]["P1"], 1)
         self.request("/approve", form, 403)
         self.request("/library", status=403)
+
+    def test_feedback_and_admin_terms(self):
+        self.start()
+        self.login("alice")
+        term = dict(article="KB-001", word="printterii", confirmed=True)
+        self.request("/configure", term, 403)
+        result = self.request("/chat", dict(history=["tulostin"]))
+        vote = dict(receipt=result["receipts"]["KB-001"], helpful=False)
+        self.request("/feedback", vote)
+        self.request("/feedback", vote, 409)
+        self.login("support")
+        self.request("/configure", term, 403)
+        self.assertEqual(self.request("/stats")["usage"], [1, 0, 0])
+        self.assertEqual(self.request("/stats")["ratings"], [["KB-001", 0, 1]])
 
     def test_staff_workspace(self):
         self.start()

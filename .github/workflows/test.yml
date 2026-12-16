@@ -15,4 +15,5 @@ jobs:
       - run: .venv/bin/python -m unittest
       - run: node --check ui.js && node --check docs/desk.js && node --test test_demo.cjs
       - run: .venv/bin/python demo_catalog.py --check
+      - run: .venv/bin/python evaluate.py --offline
       - run: uv run --locked --with playwright==1.56.0 python browser_checks.py

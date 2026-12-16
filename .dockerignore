@@ -26,3 +26,4 @@ docs/*
 !docs/desk.css
 !docs/catalog.js
 !docs/suggest.js
+!quality.py

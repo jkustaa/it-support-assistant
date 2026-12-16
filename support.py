@@ -86,6 +86,7 @@ ALIASES = {
     "wifii": "wifi",
     "wifissä": "wifi",
     "langatonta": "wlan",
+    "sähköpostini": "sähköposti",
     "sähköpostiini": "sähköposti",
     "sähköpostitili": "sähköposti",
     "sahkoposti": "sähköposti",
@@ -95,6 +96,10 @@ ALIASES = {
     "vpnää": "vpn",
 }
 PHRASES = {
+    "tallennuskapasiteetti on käytetty": "levytila",
+    "en näe itseäni videopalaverissa": "kamera",
+    "paperille ei tule": "tulostus",
+    "paperille ei ilmesty": "tulostus",
     "wi-fi": "wifi",
     "ei kuule mua": "mikrofoni",
     "ei kuule minua": "mikrofoni",
@@ -114,11 +119,17 @@ def search(db, issue):
         for phrase, term in PHRASES.items()
         if phrase in " ".join(issue.casefold().split())
     )
+    extra = {
+        article
+        for word, article in db.execute("SELECT word,article FROM vocabulary")
+        if word in words
+    }
     rows = library.rows(db)
     return [
         (key, title, solution)
         for key, title, keys, solution in rows
-        if words.intersection(keys.split())
+        if key in extra
+        or words.intersection(keys.split())
         or title.casefold() == issue.casefold().strip(" .!?")
     ]
 
@@ -151,7 +162,7 @@ def intake(db, owner=None):
         return
     with db:
         number = db.execute(
-            "INSERT INTO tickets (issue, impact, attempted, owner) VALUES (?, ?, ?, ?)",
+            "INSERT INTO tickets (id,issue, impact, attempted, owner) VALUES ((SELECT max(highest,coalesce((SELECT max(id) FROM tickets),0))+1 FROM retired),?, ?, ?, ?)",
             (issue, impact, attempted, owner),
         ).lastrowid
         desk.record(db, number, owner, "Pyyntö luotu")

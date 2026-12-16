@@ -235,3 +235,14 @@ nav button:hover,
   margin: 12px 0;
   font-size: 14px;
 }
+.rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.rating button {
+  padding: 6px 10px;
+}
