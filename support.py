@@ -60,6 +60,14 @@ def initialize(db):
 
 
 ALIASES = {
+    "kakkosnäyttö": "näyttö",
+    "lisänäyttö": "näyttö",
+    "työposti": "sähköposti",
+    "jäätyilee": "jumittaa",
+    "jäätyy": "jumittaa",
+    "jumittuu": "jumittaa",
+    "vahvistuspyyntöjä": "vahvistuspyyntö",
+    "oikeudet": "käyttöoikeudet",
     "printer": "tulostin",
     "printing": "tulostus",
     "monitor": "näyttö",
@@ -124,6 +132,13 @@ ALIASES = {
     "vpnää": "vpn",
 }
 PHRASES = {
+    "c-asema": "levytila",
+    "levy on täynnä": "levytila",
+    "vpn-tunneli": "vpn",
+    "hyväksymään kirjautum": "vahvistuspyyntö",
+    "vierasta kirjautum": "vahvistuspyyntö",
+    "odottamaton kirjautum": "vahvistuspyyntö",
+    "tuntematon kirjautum": "vahvistuspyyntö",
     "disk space": "levytila",
     "sign in": "kirjautuminen",
     "wi-fi": "wifi",

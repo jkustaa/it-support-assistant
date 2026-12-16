@@ -13,7 +13,12 @@ if [ "${SUPPORT_STRANDS:-0}" = 1 ]; then
  set -- "$@" --extra strands
  export SUPPORT_KEYWORD_ONLY="${SUPPORT_KEYWORD_ONLY:-0}"
 fi
-uv sync --locked --python 3.12 --no-build "$@"
+if ! uv sync --locked --python 3.12 --no-build "$@"; then
+ if [ "${SUPPORT_STRANDS:-0}" = 1 ] && [ "$(uname -s)-$(uname -m)" = Darwin-x86_64 ]; then
+  echo "Intel-Macilla käytä Strandsia Docker Composella (KAYTTO-14.md) tai käynnistä ilman Strandsia komennolla SUPPORT_STRANDS=0 SUPPORT_KEYWORD_ONLY=0 ./start.sh."
+ fi
+ exit 1
+fi
 if [ ! -e support.db ]; then
  if [ -e .private/database.key ] || [ -d .backups ]; then
   echo "Aiemman asennuksen tietoja löytyi. Tarkista palautus ennen alustusta."

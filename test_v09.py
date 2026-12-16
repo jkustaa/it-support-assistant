@@ -39,7 +39,7 @@ class FinnishTests(unittest.TestCase):
             if hits:
                 self.assertEqual(hits[0][0], expected, query)
             correct += int(bool(hits) or expected == "-")
-        self.assertGreaterEqual(correct, 96)
+        self.assertGreaterEqual(correct, 105)
 
     @patch("app.ollama")
     def test_clarify_once(self, model):

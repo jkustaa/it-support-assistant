@@ -1,5 +1,42 @@
 # Testaus 16.12.2026
 
+## Versio 1.4.0
+
+99 Python-testiä Linux-kontissa kaikilla lisäosilla, 5 Node-testiä ja 16 Chrome-testiä läpäistiin. Entran tunnukset olivat paikallisesti allekirjoitettuja testitunnuksia. Ed25519-yhteensopivuus tarkistettiin PyNaClin ja cryptography 50.0.2:n välillä molempiin suuntiin. Docker Desktopin kautta tehty Ollama-kutsu palautti 1 024 ulottuvuuden vektorin.
+
+| Sanahaku | Ennen | Nyt | Väärä ensimmäinen ohje nyt |
+| --- | --- | --- | --- |
+| Kehityssarja | 96/106 | 105/106 | 0 |
+| Lisäsarja | 22/32 | 30/32 | 0 |
+| Siirtotesti | 4/4 | 4/4 | 0 |
+
+Sarjat ovat synteettisiä. Myös lisäsarjan lähtötulokset tunnettiin virityksen aikana. Oikeaksi lasketaan myös perusteltu ohjeesta pidättäytyminen. Tunnistamatta jäivät tunnelin muodostaminen kotitoimistolta, työkoneen jähmettyminen ja yhteys verkkolevyyn.
+
+Intel-Macin 1 060 muistissa tehdyn haun mediaani muuttui 0,273 millisekunnista 0,178 millisekuntiin ja p95 arvosta 0,656 arvoon 0,227 ms. Mittaus ei sisällä selainta, palvelinyhteyttä tai mallia. Rajat ovat vähintään 105/106 ja 30/32, nolla väärää ohjetta sekä p95 alle 10 ms.
+
+**Pelkkä malliketju sai 1/4.** Sanahaku ja tarkennukset ohitettiin. Ainoa onnistuminen oli aiheeseen kuulumattoman kysymyksen torjunta. Kolme heikkoa osumaa ja yksi hylkäys, ei palveluvirheitä. Suorassa Ollama-ajossa 24 ohjeen esilaskenta vei 34,28 s, neljä kyselyvektorikutsua yhteensä 12,33 s ja yksi tarkistus 20,09 s. Mallit olivat qwen3-embedding:0.6b ja qwen2.5:3b. Mallitesti jää tavoitteen alle.
+
+axe-core tarkisti viisi näkymää leveyksillä 320 ja 1280 px. Automaattisissa WCAG A- ja AA-tarkistuksissa ei havaittu rikkomuksia. Tarkistimme myös vaakavierityksen ja näppäimistön ohituslinkin. Ruudunlukijatestaus ja ulkopuolinen auditointi puuttuvat.
+
+### Toistaminen
+
+Käytä Linuxissa ensimmäisellä ja selaintestirivillä valitsinta --all-extras valitsimen --extra sharing tilalla. Kevyt asennus ohittaa osan testeistä. Selaintesti edellyttää Chromea.
+
+```sh
+uv sync --locked --no-build --extra sharing
+npm ci --prefix checks --ignore-scripts
+.venv/bin/python -m unittest
+node --test test_demo.cjs
+uv run --locked --extra sharing --with playwright==1.56.0 python browser_checks.py
+.venv/bin/python evaluate.py --gate
+.venv/bin/python evaluate.py --offline --transfer
+.venv/bin/python benchmark.py
+uv audit --locked
+npm audit --prefix checks --audit-level=low
+```
+
+Erillinen Ollama-testi on `.venv/bin/python evaluate.py --model-audit`. Alla olevat aiempien versioiden komennot ja rajat ovat historiallisia.
+
 ## Versio 1.3.0
 
 Paikallinen testisarja läpäisi 95 Python-testiä, 5 Node-testiä ja 15 Chrome-testiä kaikilla valinnaisilla riippuvuuksilla. Erillisessä kevyen asennuksen tarkistuksessa 14 testiä onnistui ja MCP-testi ohitettiin. Kaikki testit käyttivät synteettisiä tietoja.

@@ -59,7 +59,7 @@ class PackTests(unittest.TestCase):
         self.assertFalse(support.search(self.db, "kulkukortti"))
         self.assertTrue(support.search(self.db, "kuvanjako"))
 
-    @unittest.skipUnless(importlib.util.find_spec("cryptography"), "sharing extra")
+    @unittest.skipUnless(importlib.util.find_spec("nacl"), "sharing extra")
     def test_signed_transfer(self):
         public = packs.create_signer()
         os.environ.update(SUPPORT_EXPORT_GUIDES="1", SUPPORT_TRUSTED_SIGNERS=public)

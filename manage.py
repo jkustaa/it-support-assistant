@@ -77,7 +77,7 @@ def main():
         try:
             print(
                 "Julkinen avain:",
-                guidepacks.signer().public_key().public_bytes_raw().hex()
+                bytes(guidepacks.signer().verify_key).hex()
                 if guidepacks.signing_path().exists()
                 else guidepacks.create_signer(),
             )

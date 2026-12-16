@@ -27,3 +27,5 @@ access.key
 *.itkb
 oma-aineisto/
 tukipyynnot*.csv
+
+node_modules/

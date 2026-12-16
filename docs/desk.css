@@ -313,3 +313,18 @@ article {
 .preview pre:empty {
   display: none;
 }
+@media (max-width: 650px) {
+  button,
+  summary {
+    min-height: 44px;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+:focus-visible {
+  outline: 3px solid #185ca8;
+  outline-offset: 3px;
+}

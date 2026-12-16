@@ -415,3 +415,56 @@ nav button:hover,
   align-self: center;
   padding: 0.45rem;
 }
+.skip {
+  position: absolute;
+  top: -8rem;
+  left: 0.75rem;
+  z-index: 5;
+  color: #102743;
+  background: #fff;
+  padding: 1rem;
+}
+.skip:focus {
+  top: 0.75rem;
+}
+@media (max-width: 650px) {
+  .wrap {
+    padding-block: 0.6rem;
+  }
+  .wrap button,
+  nav button,
+  #self button,
+  #services button,
+  .lookupPath summary {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+  .wrap a,
+  #languageSwitch {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
+  nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  #languageSwitch {
+    order: 0;
+    margin: 0 auto 0 0;
+  }
+  #self textarea,
+  #self input,
+  #services select {
+    font-size: 16px;
+  }
+  #self #examples {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+    gap: 6px;
+  }
+  #self #examples button {
+    margin: 0;
+  }
+}

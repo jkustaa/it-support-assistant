@@ -1,4 +1,8 @@
-# Tietoturva 1.3.0
+# Tietoturva 1.4.0
+
+## Riippuvuudet
+
+CI tarkistaa lukitut Python- ja Node-riippuvuudet myös viikoittain. Version 1.4.0 tarkistuksissa ei raportoitu tunnettuja haavoittuvuuksia. Tarkistukset tarvitsevat verkkoyhteyden. Käytä Intel-Macilla [kevyttä asennusta](KAYTTO-14.md).
 
 ## Integraatioiden rajat
 

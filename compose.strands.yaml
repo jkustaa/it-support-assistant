@@ -1,0 +1,11 @@
+services:
+  desk:
+    build:
+      context: .
+      args:
+        INSTALL_STRANDS: "1"
+    environment:
+      SUPPORT_STRANDS: "1"
+      SUPPORT_KEYWORD_ONLY: "0"
+      SUPPORT_DOCKER_OLLAMA: "1"
+      SUPPORT_PRECOMPUTE: "${SUPPORT_PRECOMPUTE:-0}"

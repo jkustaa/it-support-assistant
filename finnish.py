@@ -2,8 +2,24 @@
 
 import re
 
-ENDINGS = "n a ä iä in an en tä ta t ni si mme nne sta stä ssa ssä lla llä lta ltä lle ksi na nä aan een iin ia illä illa ista istä issa issä anne".split()
+ENDINGS = "n a ä iä in an en tä ta t ni si mme nne sta stä ssa ssä lla llä lta ltä lle ksi na nä aan een iin ia illä illa ista istä issa issä anne ja jä yn yin yyn".split()
+ENDINGS += [
+    case + possessive
+    for case in "sta stä ssa ssä lla llä lta ltä lle ksi issa issä illa illä".split()
+    for possessive in ("ni", "si", "mme", "nne")
+]
 STEMS = {
+    "kakkosnäytö": "näyttö",
+    "lisänäytö": "näyttö",
+    "selaime": "selain",
+    "aktivointivirhee": "aktivointivirhe",
+    "työposti": "sähköposti",
+    "langattoma": "langaton",
+    "langattom": "langaton",
+    "sähköposte": "sähköposti",
+    "kansio": "kansioon",
+    "oikeuks": "käyttöoikeudet",
+    "etäyhteyte": "etäyhteys",
     "tulostime": "tulostin",
     "tulostim": "tulostin",
     "tulostusjono": "tulostus",
@@ -36,22 +52,29 @@ def variants(articles):
     }
 
 
-def typo(word):
-    if not 5 <= len(word) <= 18:
-        return None
-    options = []
+def _corrections():
+    # Build once from the public dictionary. Never cache user queries.
+    options = {}
     for target in TYPO_TERMS:
-        if len(target) == len(word):
-            if any(
-                word[:i] + word[i : i + 2][::-1] + word[i + 2 :] == target
-                for i in range(len(word) - 1)
+        for i in range(len(target)):
+            for form in (
+                target[:i] + target[i + 1 :],
+                target[:i] + target[i : i + 2][::-1] + target[i + 2 :],
             ):
-                options.append(target)
-        elif len(target) == len(word) + 1 and any(
-            target[:i] + target[i + 1 :] == word for i in range(len(target))
-        ):
-            options.append(target)
-    return options[0] if len(options) == 1 else None
+                if 5 <= len(form) <= 18:
+                    options.setdefault(form, set()).add(target)
+    return {
+        word: next(iter(matches))
+        for word, matches in options.items()
+        if len(matches) == 1
+    }
+
+
+CORRECTIONS = _corrections()
+
+
+def typo(word):
+    return CORRECTIONS.get(word)
 
 
 def terms(issue, aliases, phrases, forms):

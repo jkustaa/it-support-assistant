@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "name": "support-checks",
+  "version": "1.4.0",
+  "devDependencies": {
+    "axe-core": "4.11.0"
+  }
+}

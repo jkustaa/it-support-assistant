@@ -1,4 +1,4 @@
-# IT Support Assistant 1.3.0 · Tekninen työnäyte
+# IT Support Assistant 1.4.0 · Tekninen työnäyte
 
 ## Integraatioraja ja havaittavuus
 
@@ -13,7 +13,7 @@ Palautekuitin yhteydessä palvelin muistaa hakutavan istuntokohtaisesti enintä�
 [Strands SDK](https://github.com/strands-agents/sdk-python) ohjaa saman rajatun ratkaisuhakutehtävän kahta vaihetta. [routing.py](routing.py) käyttää GraphBuilderia ja kahta MultiAgentBase-toteutusta. Mallikutsut kulkevat sovelluksen olemassa olevan Ollama-yhteyden kautta. Sanahaku, tietosuoja ja käyttöoikeudet pysyvät palvelimen vastuulla.
 
 1. Palvelin peittää tunnistettuja tietoja ja kokeilee sanahakua. Osuma, tarkennus tai lomakkeelle ohjaus päättää haun.
-2. Mallihaussa palvelin lukee hyväksytyt ohjeet ja varaa prosessin hakulukon. Strands saa kiinteän tehtävätunnisteen. Ensimmäinen vaihe laskee vektoriosumat. Jos paras pistemäärä alittaa 0,50 tai ero seuraavaan jää alle 0,10, työnkulku päättyy.
+2. Mallihaussa palvelin lukee hyväksytyt ohjeet ja varaa prosessin hakulukon. Strands saa kiinteän tehtävätunnisteen. Ensimmäinen vaihe laskee vektoriosumat. Paras ehdokas tarvitsee vähintään 0,50 kosinisamankaltaisuuden ja 0,10 eron painotetuissa pisteissä. Yhteiset hakusanat tuovat enintään 0,15 lisäpistettä. Valinnainen esilaskenta säilyttää julkisten ohjeiden vektorit prosessin muistissa. [Päätökset](ADR.md).
 3. Toinen vaihe antaa yhden ehdokkaan Qwenille. Palvelin hyväksyy vain JSON-objektin, jonka ainoa kenttä on relevant ja arvo totuusarvo true. Käyttäjälle palautetaan tallennettu ohje.
 4. Näkymä näyttää kiinteät vaihenimet ja tuloksen. Vaihe kertoo aloitetusta työstä. Esimerkiksi virhe mallikutsun aikana näkyy keskeytyksenä.
 

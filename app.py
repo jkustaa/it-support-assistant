@@ -21,11 +21,12 @@ import sqlcipher3 as sqlite3
 from contextlib import closing
 from http.client import HTTPConnection, HTTPException
 
-from threading import Lock
+from threading import Lock, Thread
 
 import bridge
 import performance
 import routing
+import retrieval
 import quality
 import agents
 import privacy
@@ -80,27 +81,24 @@ def ollama(route, **body):
 
 
 def rank(rows, query):
-    for old in INDEX.keys() - set(rows):
-        del INDEX[old]
-    missing = [row for row in rows if row not in INDEX]
-    while len(missing) > 18:
-        batch, missing = missing[:18], missing[18:]
-        vectors = measured_model(
-            "embed",
-            model="qwen3-embedding:0.6b",
-            input=[" ".join(row[1:]) for row in batch],
-            keep_alive="15s",
-        )["embeddings"]
-        INDEX.update(zip(batch, vectors, strict=True))
-    inputs = [" ".join(row[1:]) for row in missing] + [query]
-    vectors = measured_model(
-        "embed", model="qwen3-embedding:0.6b", input=inputs, keep_alive=0
-    )["embeddings"]
-    INDEX.update(zip(missing, vectors[:-1], strict=True))
-    # Ollama embed returns unit vectors.
-    return sorted(
-        ((math.sumprod(INDEX[row], vectors[-1]), row) for row in rows), reverse=True
-    )
+    question = retrieval.index_rows(rows, INDEX, measured_model, query)
+    terms = finnish.terms(query, support.ALIASES, support.PHRASES, support.FORMS)
+    return retrieval.ranked(rows, INDEX, question, terms)
+
+
+def precompute():
+    if (
+        os.getenv("SUPPORT_KEYWORD_ONLY") == "1"
+        or os.getenv("SUPPORT_PRECOMPUTE") != "1"
+    ):
+        return
+    with LOCK:
+        try:
+            retrieval.index_rows(support.ARTICLES, INDEX, measured_model)
+        except (OSError, HTTPException, ValueError, TypeError, KeyError, OverflowError):
+            INDEX.clear()
+            with METRIC_LOCK:
+                COUNTS["warm_errors"] += 1
 
 
 def chat(db, history, *, keyword_only=None):
@@ -261,6 +259,7 @@ def resolve(db, history, keyword_only, stage):
     except (
         OSError,
         HTTPException,
+        OverflowError,
         ValueError,
         KeyError,
         AttributeError,
@@ -606,6 +605,7 @@ if __name__ == "__main__":
         support.initialize(connection)
     application = Application(os.getenv("SUPPORT_ORIGIN"))
     backups.start()
+    Thread(target=precompute, daemon=True).start()
     print(application.origin, flush=True)
     serve(
         application,

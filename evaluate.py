@@ -71,7 +71,7 @@ def run(offline, cases=CASES, *, gate=False):
                 flush=True,
             )
     if gate:
-        passed = len(cases) == 106 and correct >= 96 and wrong == 0 and errors == 0
+        passed = len(cases) == 106 and correct >= 105 and wrong == 0 and errors == 0
         print(
             json.dumps(
                 dict(

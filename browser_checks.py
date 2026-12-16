@@ -83,6 +83,42 @@ class BrowserChecks(unittest.TestCase):
         self.click = lambda name: p.get_by_role("button", name=name, exact=True).click()
         return p
 
+    def test_accessibility(self):
+        for local in (False, True):
+            p = self.visit(local=local, width=320)
+            self.scan(p, "login" if local else "demo")
+            if not local:
+                p.keyboard.press("Tab")
+                expect(p.locator(".skip")).to_be_focused()
+                p.keyboard.press("Enter")
+                expect(p.locator("#demoMain")).to_be_focused()
+                self.click("Tulostin ei toimi")
+                self.scan(p, "chat")
+                self.click("IT-tuki")
+                p.locator(".preview summary").wait_for()
+                self.scan(p, "staff")
+        p = self.login_local("requester", english=True)
+        self.scan(p, "requester")
+
+    def scan(self, p, label):
+        p.evaluate(
+            Path(__file__)
+            .with_name("checks")
+            .joinpath("node_modules/axe-core/axe.min.js")
+            .read_text()
+        )
+        for width in (320, 1280):
+            p.set_viewport_size(dict(width=width, height=820))
+            with self.subTest(view=label, width=width):
+                data = p.evaluate("""async()=>{
+                    const r=await axe.run(document,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]}});
+                    return {width:document.documentElement.scrollWidth,passed:r.passes.length,
+                            issues:r.violations.map(v=>[v.id,v.nodes.slice(0,4).map(n=>n.target)])}
+                }""")
+                self.assertGreater(data["passed"], 5)
+                self.assertLessEqual(data["width"], width)
+                self.assertEqual(data["issues"], [])
+
     def test_direct_draft_suggests_without_sending(self):
         p = self.visit()
         self.click("Tee tukipyyntö")

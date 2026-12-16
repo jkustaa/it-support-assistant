@@ -38,19 +38,19 @@ def signing_path():
 
 
 def create_signer():
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from nacl.signing import SigningKey
 
     path = signing_path()
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    private = Ed25519PrivateKey.generate()
+    private = SigningKey.generate()
     with path.open("xb") as file:
         os.fchmod(file.fileno(), 0o600)
-        file.write(private.private_bytes_raw())
-    return private.public_key().public_bytes_raw().hex()
+        file.write(bytes(private))
+    return bytes(private.verify_key).hex()
 
 
 def signer():
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from nacl.signing import SigningKey
 
     path = signing_path()
     if (
@@ -59,7 +59,7 @@ def signer():
         or stat.S_IMODE(path.stat().st_mode) & 0o077
     ):
         raise ValueError()
-    return Ed25519PrivateKey.from_private_bytes(path.read_bytes())
+    return SigningKey(path.read_bytes())
 
 
 def trusted():
@@ -72,7 +72,7 @@ def trusted():
 
 def options():
     try:
-        import cryptography.hazmat.primitives.asymmetric.ed25519  # noqa: F401
+        import nacl.signing  # noqa: F401
     except ImportError:
         return dict(send=False, receive=False)
     return dict(
@@ -217,14 +217,16 @@ def export(db, ids):
     payload = dict(
         version=VERSION,
         articles=validate(rows),
-        sender=private.public_key().public_bytes_raw().hex(),
+        sender=bytes(private.verify_key).hex(),
     )
-    return dict(payload=payload, signature=private.sign(canonical(payload)).hex())
+    return dict(
+        payload=payload, signature=private.sign(canonical(payload)).signature.hex()
+    )
 
 
 def verified(package):
-    from cryptography.exceptions import InvalidSignature
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    from nacl.exceptions import BadSignatureError
+    from nacl.signing import VerifyKey
 
     if not isinstance(package, dict) or set(package) != {"payload", "signature"}:
         raise ValueError()
@@ -233,14 +235,15 @@ def verified(package):
         not isinstance(payload, dict)
         or set(payload) != {"version", "sender", "articles"}
         or payload["version"] != VERSION
+        or not isinstance(payload["sender"], str)
         or payload["sender"] not in trusted()
     ):
         raise ValueError()
     try:
-        Ed25519PublicKey.from_public_bytes(bytes.fromhex(payload["sender"])).verify(
-            bytes.fromhex(package["signature"]), canonical(payload)
+        VerifyKey(bytes.fromhex(payload["sender"])).verify(
+            canonical(payload), bytes.fromhex(package["signature"])
         )
-    except InvalidSignature:
+    except (BadSignatureError, TypeError):
         raise ValueError() from None
     return validate(payload["articles"]), payload["sender"]
 

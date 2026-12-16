@@ -670,3 +670,20 @@ summary {
   font-weight: 650;
   padding: 0.4rem;
 }
+@media (max-width: 600px) {
+  button,
+  .lookupPath summary {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+  textarea,
+  input,
+  select {
+    font-size: 16px;
+  }
+  #languageSwitch {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
