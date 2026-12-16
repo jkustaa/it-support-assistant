@@ -1,5 +1,15 @@
 # Testaus 16.12.2026
 
+## Versio 1.2.0
+
+Paikallisesti läpäistiin 88 Python-testiä kaikilla lisäosilla, 4 Node-testiä ja 13 Chrome-selaintestiä. Selaintestit avaavat myös haun vaiheet paikallisessa palvelussa ja esittelyn mobiilinäkymässä.
+
+- `.venv/bin/python evaluate.py --gate` tulostaa JSON-yhteenvedon ja palauttaa virhekoodin, jos 106 synteettisestä tapauksesta alle 96 vastaa odotusta, yksikin ensimmäinen osuma on väärä tai tulee palveluvirhe. Sama komento lisättiin CI-työnkulkuun. Paikallinen tulos oli 96 odotettua, 10 puuttuvaa ja 0 väärää. Odotettuihin lasketaan myös onnistuneet pidättäytymiset. Testi ei käytä malleja.
+- `.venv/bin/python evaluate.py --offline --audit` näyttää tapauskohtaiset tulokset ja vaatii täyteen onnistumiseen kaikki 106. Pienempi `--offline`-vertailu onnistui 18/18.
+- `uv run --locked --extra strands --inexact python evaluate.py --strands-check` tarvitsee paikallisen Ollaman ja molemmat mallit. Se ohittaa sanahaun testissä ja käyttää KB-001-ohjetta itseään kysymyksenä muistikannassa. Onnistuminen edellyttää molempia vaiheita ja oikeaa lähdetunnusta. Tämä on ketjun toimintatesti, ei arvio uusien kysymysten ymmärtämisestä.
+- Intel-Macin kahdessa kokeessa molemmat vaiheet valmistuivat 72,22 ja 73,90 sekunnissa. Jälkimmäinen ajo tehtiin uudella testikomennolla. Strands 1.70.0 käynnisti työnkulun kerran kummassakin kokeessa, vektorimallia kutsuttiin kahdesti ja arviointimallia kerran.
+- [Ohjaustestit](test_routing.py) vertaavat suoraa ja Strands-reittiä samoilla mallivastauksilla. Asenna kaikki lisäosat komennolla `uv sync --locked --all-extras` ennen koko testisarjaa. SDK:ta vaativat kaksi testiä ohitetaan kevyessä asennuksessa.
+
 ## Versio 1.1.0
 
 Paikallinen testisarja sisältää 83 Python-testiä, 4 Node-testiä ja 13 Chrome-selaintestiä. Uudet tarkistukset kattavat muun muassa ylläpitäjän mittarin käyttöoikeuden, hakumenetelmän, laskurien tietosisällön, palaute-ehdotuksen ja häiriöryhmän aikarajan, tilan ja eri omistajat.

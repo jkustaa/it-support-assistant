@@ -1,4 +1,10 @@
-# Tietoturva 1.1.0
+# Tietoturva 1.2.0
+
+## Valinnainen Strands-haku
+
+Salli mallihaku vain palvelinympäristöstä. Strands-ohjain ei saa tietokantakahvaa, selaimen istuntotunnusta tai kirjoitustyökaluja. Paikalliset funktiot käsittelevät kyselyä ja ohjeita muistissa. Työnkulun tapahtumiin välitetään kiinteä tehtävänimi. Sovellus ei määritä ulkoista telemetrian vientiä. Tarkista palvelimen omat lokitus- ja OpenTelemetry-asetukset erikseen.
+
+Jos SDK puuttuu tai vaihe epäonnistuu, mallihaku keskeytyy. Kyselyä ei lähetetä toiseen palveluun. Älä käytä salaisuuksia testisyötteinä. Malli voi hyväksyä väärän ohjeen. Tarkista sisällöt ennen ohjepankkiin lisäämistä.
 
 ## Hakumittarien rajaus
 

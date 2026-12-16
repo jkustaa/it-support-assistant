@@ -254,3 +254,37 @@ function rateArticle(parent, key, submit) {
   }
   parent.append(line);
 }
+
+// Render only fixed event labels. No prompts, hidden reasoning or raw model output.
+function showPath(parent, steps, outcome) {
+  const labels = {
+    privacy: "Tunnisteiden peittosäännöt suoritettu",
+    demo: "Selain tarkisti viestin tunnisteiden varalta",
+    search: "Ohjepankin sanahaku",
+    strands: "Strands käynnisti paikallisen työnkulun",
+    embed: "Merkityshaku · Qwen Embedding",
+    review: "Sopivuuden tarkistus · Qwen 2.5",
+    keyword: "Ohje löytyi sanahaulla",
+    semantic: "Malli hyväksyi valmiin ohjeen",
+    weak: "Osuma jäi epäselväksi",
+    rejected: "Malli ei vahvistanut osumaa",
+    miss: "Ohjetta ei löytynyt",
+    clarify: "Tarvitaan yksi tarkennus",
+    handoff: "Siirto tukipyyntöön",
+    error: "Mallihaku keskeytyi",
+    busy: "Mallihaku on varattu",
+  };
+  const details = document.createElement("details");
+  details.className = "lookupPath";
+  const title = document.createElement("summary");
+  title.textContent = "Näytä haun vaiheet";
+  const list = document.createElement("ol");
+  for (const step of [...steps, outcome]) {
+    if (!Object.hasOwn(labels, step)) continue;
+    const item = document.createElement("li");
+    item.textContent = labels[step];
+    list.append(item);
+  }
+  details.append(title, list);
+  parent.append(details);
+}

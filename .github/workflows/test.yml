@@ -16,4 +16,6 @@ jobs:
       - run: node --check transfer.js && node --check ui.js && node --check docs/desk.js && node --test test_demo.cjs
       - run: .venv/bin/python demo_catalog.py --check
       - run: .venv/bin/python evaluate.py --offline
+      - name: Suomenkielisen haun laatutarkistus
+        run: .venv/bin/python evaluate.py --gate
       - run: uv run --locked --all-extras --with playwright==1.56.0 python browser_checks.py

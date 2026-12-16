@@ -23,6 +23,7 @@ from http.client import HTTPConnection, HTTPException
 
 from threading import Lock
 
+import routing
 import quality
 import agents
 import privacy
@@ -43,6 +44,7 @@ def diagnostics():
         return dict(
             keyword_only=os.getenv("SUPPORT_KEYWORD_ONLY") == "1",
             busy=LOCK.locked(),
+            strands=os.getenv("SUPPORT_STRANDS") == "1",
             counts=dict(COUNTS),
         )
 
@@ -99,19 +101,29 @@ def rank(rows, query):
 
 def chat(db, history, *, keyword_only=None):
     start = perf_counter()
-    result = resolve(db, history, keyword_only)
+    steps = []
+
+    def stage(label):
+        steps.append(label)
+
+    result = resolve(db, history, keyword_only, stage)
+    result["steps"] = steps
     method = result.setdefault("method", "keyword" if result["sources"] else "dialog")
     with METRIC_LOCK:
+        if "strands" in steps:
+            COUNTS["graphs"] += 1
         COUNTS[method] += 1
         COUNTS["queries"] += 1
         COUNTS["ms"] += round((perf_counter() - start) * 1000)
     return result
 
 
-def resolve(db, history, keyword_only):
+def resolve(db, history, keyword_only, stage):
     history = [privacy.protect(text) for text in history]
+    stage("privacy")
     query = history[-1]
     matches = support.search(db, query)
+    stage("search")
     followup = not matches and query.lower().strip(" .!?") in {
         "ei auttanut",
         "ei auta",
@@ -168,40 +180,56 @@ def resolve(db, history, keyword_only):
     try:
         miss["method"] = "weak"
         rows = library.rows(db)
-        ranked = rank(rows, query)
-        if (
-            not ranked
-            or any(not math.isfinite(score) for score, _ in ranked)
-            or ranked[0][0] < 0.50
-            or (len(ranked) > 1 and ranked[0][0] - ranked[1][0] < 0.10)
-        ):
+        use_graph = os.getenv("SUPPORT_STRANDS") == "1"
+
+        def retrieve():
+            if use_graph:
+                stage("strands")
+            stage("embed")
+            ranked = rank(rows, query)
+            if (
+                not ranked
+                or any(not math.isfinite(score) for score, _ in ranked)
+                or ranked[0][0] < 0.50
+                or (len(ranked) > 1 and ranked[0][0] - ranked[1][0] < 0.10)
+            ):
+                return None
+            return ranked[0][1]
+
+        def verify(candidate):
+            stage("review")
+            key, title, _, solution = candidate
+            # Constrain the model to relevance assessment. Never render its free text.
+            result = measured_model(
+                "chat",
+                model="qwen2.5:3b",
+                stream=False,
+                keep_alive=0,
+                format={
+                    "type": "object",
+                    "properties": {"relevant": {"type": "boolean"}},
+                    "required": ["relevant"],
+                    "additionalProperties": False,
+                },
+                options=dict(temperature=0, num_ctx=2048, num_predict=24),
+                messages=[
+                    dict(
+                        role="system",
+                        content="Classify two Finnish helpdesk texts. Set relevant to true if the user "
+                        "describes the same issue as this article, otherwise false. Article: "
+                        + title
+                        + " "
+                        + solution,
+                    ),
+                    dict(role="user", content=query),
+                ],
+            )
+            return candidate, result
+
+        reviewed = routing.coordinate(retrieve, verify, strands=use_graph)
+        if reviewed is None:
             return miss
-        key, title, _, solution = ranked[0][1]
-        # Constrain the model to relevance assessment. Never render its free text.
-        result = measured_model(
-            "chat",
-            model="qwen2.5:3b",
-            stream=False,
-            keep_alive=0,
-            format={
-                "type": "object",
-                "properties": {"relevant": {"type": "boolean"}},
-                "required": ["relevant"],
-                "additionalProperties": False,
-            },
-            options=dict(temperature=0, num_ctx=2048, num_predict=24),
-            messages=[
-                dict(
-                    role="system",
-                    content="Classify two Finnish helpdesk texts. Set relevant to true if the user "
-                    "describes the same issue as this article, otherwise false. Article: "
-                    + title
-                    + " "
-                    + solution,
-                ),
-                dict(role="user", content=query),
-            ],
-        )
+        (key, title, _, solution), result = reviewed
         decision = json.loads(result["message"]["content"])
         if (
             isinstance(decision, dict)

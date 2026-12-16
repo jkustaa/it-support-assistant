@@ -404,6 +404,7 @@ else {
       );
       if (prompt) {
         misses = 1;
+        showPath($("answer"), ["demo", "search"], "clarify");
         const box = say(prompt[1], "clarify");
         choose(box, prompt[2], (v) => {
           $("message").value = v;
@@ -412,6 +413,7 @@ else {
         return;
       }
     }
+    showPath($("answer"), ["demo", "search"], hits.length ? "keyword" : "miss");
     const fresh = hits.filter(([id]) => !seen.has(id));
     if (!fresh.length) {
       if (hits.length || ++misses >= 2) {

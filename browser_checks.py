@@ -111,6 +111,8 @@ class BrowserChecks(unittest.TestCase):
         p = self.visit(width=375)
         self.click("Muut ei kuule mua")
         expect(p.get_by_role("log")).to_contain_text("KB-003")
+        p.locator(".lookupPath summary").first.click()
+        expect(p.locator(".lookupPath li").last).to_have_text("Ohje löytyi sanahaulla")
         self.assertTrue(
             p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         )
@@ -180,6 +182,10 @@ class BrowserChecks(unittest.TestCase):
         p.locator("#msg").fill("printterii")
         self.click("Lähetä")
         expect(p.locator("#log")).to_contain_text("hakusanoilla ilman kielimallia")
+        p.locator(".lookupPath summary").first.click()
+        expect(p.locator(".lookupPath li").first).to_have_text(
+            "Tunnisteiden peittosäännöt suoritettu"
+        )
         self.click("Haun toiminta")
         expect(p.locator("#content")).to_contain_text("qwen2.5:3b")
         self.click("Sulje")

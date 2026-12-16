@@ -2,7 +2,7 @@
 
 Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tukipyynnön suoraan. Tukihenkilö käsittelee pyynnöt ja seuraa ratkaisuaikoja. Ylläpitäjä tarkistaa yhteiseen hakuun päätyvät ohjeet.
 
-**1.1.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
+**1.2.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
 
 ## Kokeile IT-tukea käyttäjänä ja tukihenkilönä
 
@@ -24,7 +24,21 @@ Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tuki
 
 </details>
 
-## Uutta versiossa 1.1.0
+## Uutta versiossa 1.2.0
+
+Kokeile **Tulostin ei toimi → Näytä haun vaiheet**. Selainharjoitus näyttää paikallisen sanahaun kulun. Sisäisessä palvelussa näet lisäksi, käynnistettiinkö Strands, merkityshaku tai osuman arviointi.
+
+| Paikallinen käynnistys | Mitä tapahtuu |
+| --- | --- |
+| `./start.sh` | Kevyt oletus. Sanahaku toimii ilman malleja. |
+| `SUPPORT_KEYWORD_ONLY=0 ./start.sh` | Paikallinen Ollama auttaa, kun sanahaku ei riitä. |
+| `SUPPORT_STRANDS=1 ./start.sh` | Sama mallihaku kahdella peräkkäisellä Strands-vaiheella. |
+
+Pysäytä edellinen prosessi ennen tilan vaihtoa. Kaksi viimeistä vaihtoehtoa tarvitsevat Ollaman sekä mallit `qwen3-embedding:0.6b` ja `qwen2.5:3b`. Ensimmäinen Strands-käynnistys asentaa valinnaiset riippuvuudet. Eksplisiittinen `SUPPORT_KEYWORD_ONLY=1` estää mallikutsut myös Strands-tilassa. AWS-tunnuksia ei tarvita.
+
+[Työnkulun toteutus](routing.py) · [Arkkitehtuuri](ARKKITEHTUURI.md) · [Laatukriteerit ja paikallisen malliketjun testi](TESTAUS.md)
+
+## Versiossa 1.1.0 lisättyä
 
 - **Miksi sain tämän ohjeen?** Vastauksen yhteydessä näkyy, löytyikö ohje sanahaulla vai tarkistiko paikallinen Qwen sen sopivuuden. Julkinen esittely käyttää sanahakua.
 - **Haun toiminta** näyttää kirjautuneelle ylläpitäjälle käytössä olevan hakutavan, hakujen keskimääräisen keston, tulosjakauman ja kummankin mallin kutsuyritykset. Luvut alkavat alusta palvelinprosessin käynnistyessä. Näkymä ei käynnistä mallia.
@@ -33,14 +47,14 @@ Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tuki
 
 Pysäytä käynnissä oleva paikallinen palvelu ennen tilan vaihtoa. Käytä kevyttä hakua komennolla `./start.sh` tai kokeile mallihakua komennolla `SUPPORT_KEYWORD_ONLY=0 ./start.sh`. Käynnistä jälkimmäistä varten Ollama ja varmista mallien saatavuus. [Mitatut ajat ja testit](TESTAUS.md).
 
-## Oma asennus 1.1.0
+## Oma asennus 1.2.0
 
 Aja macOS- tai Linux-koneella projektikansiossa `./start.sh`, kun uv on asennettu. Ensimmäinen käynnistys tarvitsee verkkoyhteyden riippuvuuksia varten. Valitse admin-tunnukselle salasana ja avaa http://127.0.0.1:8765. Oletuksena kevyt sanahaku toimii ilman pilveä ja kielimallia. Pikakäynnistys synkronoi paikallisen virtuaaliympäristön ja poistaa ylimääräiset lisäosat. Käytä palvelimella [palvelinohjetta](PALVELIN.md).
 
 - **[Oma dokumentaatio ja ohjeiden jakaminen](OHJEPAKETIT.md)**. Tuonti tekstitiedostosta onnistuu paikallisesti. Allekirjoitettujen pakettien siirrot ovat oletuksena suljettuja. Julkisessa esittelyssä ei ole siirtotoimintoa.
 - **Ulkoasu**. Kokeile `SUPPORT_NAME="Kidepolku IT" SUPPORT_THEME=teal ./start.sh`. Teemat ovat blue, teal ja plum. Nimi näkyy jo ennen kirjautumista.
 - **Raportointi**. Rajaa tukipyynnöt ja vie enintään 200 uusinta osumaa CSV-tiedostoon tai valitse tulostusikkunassa PDF-tallennus. Käyttäjä saa vain omat pyyntönsä. Säilytä tiedostot suojatussa paikassa.
-- **Päivitys versiosta 0.9.0 tai 1.0.0**. Tee ensin `.venv/bin/python manage.py backup` ja varmista avaimen saatavuus. Pysäytä vanha prosessi, päivitä lähdekoodi ja käynnistä samasta kansiosta. Älä alusta olemassa olevaa kantaa uudelleen.
+- **Päivitys versiosta 0.9.0, 1.0.0 tai 1.1.0**. Tee ensin `.venv/bin/python manage.py backup` ja varmista avaimen saatavuus. Pysäytä vanha prosessi, päivitä lähdekoodi ja käynnistä samasta kansiosta. Älä alusta olemassa olevaa kantaa uudelleen.
 
 ### Versiossa 0.9.0 lisättyä
 

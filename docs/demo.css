@@ -378,3 +378,33 @@ nav button:hover,
     padding: 17px;
   }
 }
+
+.lookupPath {
+  margin: 0.55rem 0;
+  font-size: 0.9rem;
+  color: #194661;
+  text-align: left;
+}
+.lookupPath summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 0.45rem 0.25rem;
+}
+.lookupPath summary:focus-visible {
+  outline: 2px solid currentColor;
+}
+.lookupPath ol {
+  padding: 0.6rem 1rem 0.6rem 2.1rem;
+  margin: 0.1rem 0;
+  border-left: 3px solid #197466;
+  background: #edf8f6;
+  border-radius: 6px;
+}
+.lookupPath li {
+  padding: 0.23rem 0;
+  line-height: 1.45;
+}
+.lookupPath li::marker {
+  font-weight: 700;
+  color: #116352;
+}

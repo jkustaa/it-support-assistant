@@ -245,6 +245,11 @@ chatForm.onsubmit = async (e) => {
   busy.textContent = "Haen sopivaa ohjetta…";
   try {
     const data = await post("/chat", { history: messages.slice(-8) });
+    showPath(
+      logBox,
+      data.steps,
+      data.choices ? "clarify" : data.handoff ? "handoff" : data.method,
+    );
     if (data.choices) {
       misses = 1;
       const box = bubble(data.answer, "clarify");
@@ -1110,13 +1115,18 @@ byId("diagnostics").onclick = () =>
     "Haun toiminta",
     "/diagnostics",
     {},
-    ({ keyword_only, busy, counts: c }) => {
+    ({ keyword_only, busy, strands, counts: c }) => {
       add(
         "h3",
         keyword_only
           ? "Kevyt haku · Ollama pois käytöstä"
           : "Sanahaku ja tarvittaessa paikallinen Ollama",
       );
+      if (!keyword_only && strands)
+        add(
+          "p",
+          "Strands valittu · käynnistyneitä työnkulkuja " + (c.graphs || 0),
+        );
       if (!keyword_only)
         add(
           "p",

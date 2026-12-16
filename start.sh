@@ -8,7 +8,12 @@ if [ -n "${SUPPORT_DB:-}${SUPPORT_KEY_FILE:-}${SUPPORT_KMS_ARN:-}${SUPPORT_KMS_B
  echo "Pikakäynnistys on tarkoitettu paikallisille oletuspoluille. Katso palvelinohje."
  exit 1
 fi
-uv sync --locked --python 3.12 --no-build --extra sharing
+set -- --extra sharing
+if [ "${SUPPORT_STRANDS:-0}" = 1 ]; then
+ set -- "$@" --extra strands
+ export SUPPORT_KEYWORD_ONLY="${SUPPORT_KEYWORD_ONLY:-0}"
+fi
+uv sync --locked --python 3.12 --no-build "$@"
 if [ ! -e support.db ]; then
  if [ -e .private/database.key ] || [ -d .backups ]; then
   echo "Aiemman asennuksen tietoja löytyi. Tarkista palautus ennen alustusta."

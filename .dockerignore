@@ -31,3 +31,4 @@ docs/*
 !incidents.py
 !guidepacks.py
 !transfer.js
+!routing.py

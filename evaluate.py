@@ -1,6 +1,7 @@
 """Small reproducible retrieval benchmark. Uses synthetic questions only."""
 
 import argparse
+import json
 from pathlib import Path
 import sqlite3
 from contextlib import closing
@@ -40,7 +41,7 @@ TRANSFER = [
 ]
 
 
-def run(offline, cases=CASES):
+def run(offline, cases=CASES, *, gate=False):
     correct = wrong = missed = errors = 0
     elapsed = 0
     with closing(sqlite3.connect(":memory:")) as db:
@@ -51,7 +52,7 @@ def run(offline, cases=CASES):
             duration = perf_counter() - start
             elapsed += duration
             found = result["sources"][0][0] if result["sources"] else None
-            if "Ollama" in result["answer"] or "varattu" in result["answer"]:
+            if result["method"] in ("error", "busy"):
                 errors += 1
                 status = "VIRHE"
             elif found == expected:
@@ -63,14 +64,60 @@ def run(offline, cases=CASES):
             else:
                 missed += 1
                 status = "PUUTTUU"
+            if gate:
+                continue
             print(
                 f"{status} {duration:.3f}s {found or '–'} / {expected or '–'} · {query}",
                 flush=True,
             )
+    if gate:
+        passed = len(cases) == 106 and correct >= 96 and wrong == 0 and errors == 0
+        print(
+            json.dumps(
+                dict(
+                    total=len(cases),
+                    correct=correct,
+                    wrong=wrong,
+                    missed=missed,
+                    errors=errors,
+                    passed=passed,
+                )
+            )
+        )
+        return passed
     print(
         f"Oikein {correct}/{len(cases)}, väärä ohje {wrong}, puuttuva {missed}, palveluvirheitä {errors}, yhteensä {elapsed:.2f} s"
     )
     return correct == len(cases)
+
+
+def check_strands():
+    """Positive control for the actual local models. Bypass only keyword matching."""
+    from unittest.mock import patch
+
+    with closing(sqlite3.connect(":memory:")) as db:
+        support.initialize(db)
+        row = next(r for r in app.library.rows(db) if r[0] == "KB-001")
+        with (
+            patch.dict("os.environ", {"SUPPORT_STRANDS": "1"}),
+            patch("support.search", return_value=[]),
+        ):
+            result = app.chat(db, [" ".join(row[1:])], keyword_only=False)
+        passed = (
+            result["method"] == "semantic"
+            and result["steps"] == ["privacy", "search", "strands", "embed", "review"]
+            and [r[0] for r in result["sources"]] == ["KB-001"]
+        )
+        print(
+            json.dumps(
+                dict(
+                    passed=passed,
+                    steps=result["steps"],
+                    counts=app.diagnostics()["counts"],
+                )
+            )
+        )
+        return passed
 
 
 if __name__ == "__main__":
@@ -86,8 +133,22 @@ if __name__ == "__main__":
     parser.add_argument(
         "--audit", action="store_true", help="Run separate Finnish evaluation set"
     )
+    parser.add_argument(
+        "--gate",
+        action="store_true",
+        help="Run the fixed offline quality gate and emit JSON",
+    )
+    parser.add_argument(
+        "--strands-check",
+        action="store_true",
+        help="Run both real local models on a synthetic positive control",
+    )
     args = parser.parse_args()
-    if args.audit:
+    if args.strands_check:
+        if args.offline or args.gate or args.audit or args.transfer:
+            parser.error("--strands-check must be used alone")
+        raise SystemExit(not check_strands())
+    if args.audit or args.gate:
         cases = [
             (q, None if k == "-" else k)
             for k, q in (
@@ -98,5 +159,5 @@ if __name__ == "__main__":
                 .splitlines()
             )
         ]
-        raise SystemExit(not run(args.offline, cases))
+        raise SystemExit(not run(args.offline or args.gate, cases, gate=args.gate))
     raise SystemExit(not run(args.offline, TRANSFER if args.transfer else CASES))
