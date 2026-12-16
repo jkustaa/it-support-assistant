@@ -1,4 +1,8 @@
-# Tietoturva 1.0.0
+# Tietoturva 1.1.0
+
+## Hakumittarien rajaus
+
+Vain ylläpitäjä saa lukea /diagnostics-rajapintaa. Käyttö kirjautuu tapahtumalokiin. Mittarit ovat prosessikohtaisia laskureita ilman viestejä tai henkilötunnisteita. Häiriöehdotukset lasketaan jo tallennetuista pyynnöistä tuen ja ylläpitäjän /stats-näkymään. Ryhmiä ei tallenneta. Tahallinen palaute tai useat kirjaukset voivat vääristää tilastoa. Vahvista häiriöt ja ohjemuutokset käsin.
 
 ## Ohjeiden luottamus ja raportit
 

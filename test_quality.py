@@ -11,6 +11,15 @@ from workflow import Conflict
 
 
 class QualityTests(unittest.TestCase):
+    def test_review_suggestions_do_not_edit_guides(self):
+        self.db.executemany(
+            "INSERT INTO ratings VALUES(date('now'),?,?,?)",
+            [("KB-001", 2, 3), ("KB-002", 3, 3), ("KB-003", 0, 2)],
+        )
+        before = self.db.total_changes
+        self.assertEqual(app.process(self.db, "/stats", {})["review"], ["KB-001"])
+        self.assertEqual(self.db.total_changes, before)
+
     def setUp(self):
         self.db = self.enterContext(closing(sqlite3.connect(":memory:")))
         self.db.execute("PRAGMA foreign_keys=ON")

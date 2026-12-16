@@ -7,6 +7,48 @@ import support
 
 
 class WebTests(unittest.TestCase):
+    def test_clusters(self):
+        import agents
+
+        for owner, issue in [
+            ("a", "VPN"),
+            ("a", "VPN"),
+            ("b", "Etäyhteys"),
+            ("c", "Teams VPN"),
+            ("d", "Teams"),
+        ]:
+            self.db.execute(
+                "INSERT INTO tickets (owner,issue,impact,attempted) VALUES (?,?,'','')",
+                (owner, issue),
+            )
+        self.assertEqual(agents.clusters(self.db), [])
+        self.db.execute(
+            "INSERT INTO tickets (owner,issue,impact,attempted) VALUES ('c','vpn','','')"
+        )
+        self.assertEqual(
+            agents.clusters(self.db),
+            [dict(service="VPN", users=3, count=4, ids=[6, 3, 2, 1])],
+        )
+        self.db.execute(
+            "UPDATE tickets SET created_at=datetime('now','-31 minutes') WHERE id=6"
+        )
+        self.assertFalse(agents.clusters(self.db))
+        self.db.execute(
+            "UPDATE tickets SET created_at=CURRENT_TIMESTAMP,state='Ratkaistu' WHERE id=6"
+        )
+        self.assertFalse(agents.clusters(self.db))
+
+    def test_metrics_privacy(self):
+        with patch("app.COUNTS", app.Counter()):
+            for q in ["Tulostin ei toimi", "Kahvinkeitin"]:
+                app.chat(self.db, [q], keyword_only=True)
+            data = app.diagnostics()["counts"]
+            self.assertEqual(data["queries"], 2)
+            self.assertEqual(data["keyword"], 1)
+            self.assertEqual(data["miss"], 1)
+            self.assertNotIn("embed", data)
+            self.assertNotIn("Kahvi", str(data))
+
     def setUp(self):
         self.db = sqlite3.connect(":memory:")
         self.addCleanup(self.db.close)
@@ -80,7 +122,12 @@ class WebTests(unittest.TestCase):
             {"embeddings": [[-1, 0]] * (len(support.ARTICLES) - 18) + [[0, 1]]},
             {"message": {"content": '{"relevant":true}'}},
         ]
-        result = app.chat(self.db, ["Esitys pimeni"])
+        with patch("app.COUNTS", app.Counter()):
+            result = app.chat(self.db, ["Esitys pimeni"])
+            counts = app.diagnostics()["counts"]
+            self.assertEqual(
+                (counts["embed"], counts["chat"], counts["semantic"]), (2, 1, 1)
+            )
         self.assertEqual(result["sources"][0][0], "KB-002")
         self.assertIn("Ulkoisen", model.call_args.kwargs["messages"][0]["content"])
 

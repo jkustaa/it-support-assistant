@@ -1,5 +1,7 @@
 """Loopback-only Finnish support assistant."""
 
+from collections import Counter
+from time import perf_counter
 import json
 import os
 import re
@@ -32,6 +34,23 @@ from workflow import Conflict
 HOST = "127.0.0.1:8765"
 LOCK = Lock()
 INDEX = {}
+METRIC_LOCK = Lock()
+COUNTS = Counter()
+
+
+def diagnostics():
+    with METRIC_LOCK:
+        return dict(
+            keyword_only=os.getenv("SUPPORT_KEYWORD_ONLY") == "1",
+            busy=LOCK.locked(),
+            counts=dict(COUNTS),
+        )
+
+
+def measured_model(route, **body):
+    with METRIC_LOCK:
+        COUNTS[route] += 1
+    return ollama(route, **body)
 
 
 def ollama(route, **body):
@@ -60,7 +79,7 @@ def rank(rows, query):
     missing = [row for row in rows if row not in INDEX]
     while len(missing) > 18:
         batch, missing = missing[:18], missing[18:]
-        vectors = ollama(
+        vectors = measured_model(
             "embed",
             model="qwen3-embedding:0.6b",
             input=[" ".join(row[1:]) for row in batch],
@@ -68,9 +87,9 @@ def rank(rows, query):
         )["embeddings"]
         INDEX.update(zip(batch, vectors, strict=True))
     inputs = [" ".join(row[1:]) for row in missing] + [query]
-    vectors = ollama("embed", model="qwen3-embedding:0.6b", input=inputs, keep_alive=0)[
-        "embeddings"
-    ]
+    vectors = measured_model(
+        "embed", model="qwen3-embedding:0.6b", input=inputs, keep_alive=0
+    )["embeddings"]
     INDEX.update(zip(missing, vectors[:-1], strict=True))
     # Ollama embed returns unit vectors.
     return sorted(
@@ -79,6 +98,17 @@ def rank(rows, query):
 
 
 def chat(db, history, *, keyword_only=None):
+    start = perf_counter()
+    result = resolve(db, history, keyword_only)
+    method = result.setdefault("method", "keyword" if result["sources"] else "dialog")
+    with METRIC_LOCK:
+        COUNTS[method] += 1
+        COUNTS["queries"] += 1
+        COUNTS["ms"] += round((perf_counter() - start) * 1000)
+    return result
+
+
+def resolve(db, history, keyword_only):
     history = [privacy.protect(text) for text in history]
     query = history[-1]
     matches = support.search(db, query)
@@ -120,6 +150,7 @@ def chat(db, history, *, keyword_only=None):
             sources=matches,
         )
     miss = dict(
+        method="miss",
         answer="En löytänyt sopivaa ohjetta. Kerro laitteen tai sovelluksen nimi "
         "tai täydennä tukipyyntö.",
         sources=[],
@@ -130,10 +161,12 @@ def chat(db, history, *, keyword_only=None):
         return miss
     if not LOCK.acquire(blocking=False):
         return dict(
+            method="busy",
             answer="Paikallinen malli on varattu. Yritä hetken päästä uudelleen.",
             sources=[],
         )
     try:
+        miss["method"] = "weak"
         rows = library.rows(db)
         ranked = rank(rows, query)
         if (
@@ -145,7 +178,7 @@ def chat(db, history, *, keyword_only=None):
             return miss
         key, title, _, solution = ranked[0][1]
         # Constrain the model to relevance assessment. Never render its free text.
-        result = ollama(
+        result = measured_model(
             "chat",
             model="qwen2.5:3b",
             stream=False,
@@ -176,9 +209,11 @@ def chat(db, history, *, keyword_only=None):
             and decision["relevant"] is True
         ):
             return dict(
+                method="semantic",
                 answer="Tämä ohje saattaa auttaa. Vastaako se tilannettasi?",
                 sources=[(key, title, solution)],
             )
+        miss["method"] = "rejected"
         return miss
     except (
         OSError,
@@ -190,6 +225,7 @@ def chat(db, history, *, keyword_only=None):
         TypeError,
     ):
         return dict(
+            method="error",
             answer="Ollama ei vastannut oikein. Avainsanahaku toimii edelleen. "
             "Voit tehdä tukipyynnön suoraan.",
             sources=[],
@@ -204,8 +240,13 @@ def process(db, path, data, owner=None, scope=None):
     if path == "/assist":
         return agents.document(data)
     if path == "/stats":
+        ratings = quality.summary(db)
         return dict(
-            agents.statistics(db), ratings=quality.summary(db), usage=quality.usage(db)
+            agents.statistics(db),
+            clusters=agents.clusters(db),
+            ratings=ratings,
+            review=[key for key, yes, no in ratings if no >= 3 and no > yes],
+            usage=quality.usage(db),
         )
     if path == "/mask":
         text = privacy.protect(data.get("text"))
@@ -343,6 +384,9 @@ class Application:
             return result, []
         if path == "/feedback":
             return self.ballots.vote(db, env["HTTP_X_CSRF"], data), []
+        if path == "/diagnostics":
+            identity.event(db, name, "request /diagnostics")
+            return diagnostics(), []
         if path == "/audit":
             return dict(
                 events=db.execute(

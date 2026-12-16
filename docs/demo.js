@@ -428,6 +428,9 @@ else {
     for (const [id, title, , body] of fresh.slice(0, 2)) {
       seen.add(id);
       const box = say(id + " · " + title + "\n" + body);
+      const why = document.createElement("small");
+      why.textContent = " Osuma löytyi hakusanoilla ilman kielimallia.";
+      box.append(why);
       rateArticle(box, id, (helpful) => {
         const counts = ratings.get(id) || [0, 0];
         counts[helpful ? 0 : 1]++;

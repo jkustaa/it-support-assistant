@@ -1,4 +1,10 @@
-# IT Support Assistant 1.0.0 · Tekninen työnäyte
+# IT Support Assistant 1.1.0 · Tekninen työnäyte
+
+## Hakujen mittaus ja ryhmittely
+
+Palvelin mittaa chat-haun alusta tuloksen valintaan kuluvan ajan. Keskiarvo sisältää myös tarkennukset ja epäonnistumiset. Verkkoviive selaimelle ja palautekäsittely jäävät ulkopuolelle. Yksi vektorihaku voi vaatia useita kutsuja. Kutsuyritys ei takaa onnistumista. Mallin varaus kertoo hakulukon tilan.
+
+Tilaston avaus ryhmittelee enintään 500 uusimman pyynnön joukosta 30 minuutin sisällä luodut ratkaisemattomat pyynnöt. Tunnistus etsii kuvauksesta yhden palvelun sanastolla VPN, Teams, sähköposti, langaton verkko, tulostus tai OneDrive. Usean palvelun osumat ja omistajattomat pyynnöt ohitetaan. Kolme eri omistajatunnusta riittää havaintoon. Näytetään enintään viisi uusinta numeroa ryhmää kohti. Tunnus ei välttämättä vastaa ilmoittajaa esimerkiksi tuen kirjatessa pyyntöjä muiden puolesta.
 
 ## Ohjeiden siirto asennusten välillä
 

@@ -2,7 +2,7 @@
 
 Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tukipyynnön suoraan. Tukihenkilö käsittelee pyynnöt ja seuraa ratkaisuaikoja. Ylläpitäjä tarkistaa yhteiseen hakuun päätyvät ohjeet.
 
-**1.0.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
+**1.1.0** · Python 3.12, Waitress, SQLCipher, Argon2id ja valinnainen paikallinen Ollama. Kokeile kuvitteellisella aineistolla. [Tietoturva](SECURITY.md) · [Linux ja AWS](PALVELIN.md) · [Testitulokset](TESTAUS.md)
 
 ## Kokeile IT-tukea käyttäjänä ja tukihenkilönä
 
@@ -24,14 +24,23 @@ Suomenkielinen IT-tuen työnäyte. Käyttäjä voi etsiä ohjeen tai tehdä tuki
 
 </details>
 
-## Oma asennus 1.0.0
+## Uutta versiossa 1.1.0
+
+- **Miksi sain tämän ohjeen?** Vastauksen yhteydessä näkyy, löytyikö ohje sanahaulla vai tarkistiko paikallinen Qwen sen sopivuuden. Julkinen esittely käyttää sanahakua.
+- **Haun toiminta** näyttää kirjautuneelle ylläpitäjälle käytössä olevan hakutavan, hakujen keskimääräisen keston, tulosjakauman ja kummankin mallin kutsuyritykset. Luvut alkavat alusta palvelinprosessin käynnistyessä. Näkymä ei käynnistä mallia.
+- **Tilastot → Mahdolliset häiriöt** näyttää tuelle saman palvelun avoimia pyyntöjä viimeiseltä puolelta tunnilta. Tarkista ehdotetut pyyntönumerot työjonossa. Yhteinen palvelu ei vielä osoita samaa vikaa.
+- **Tilastot → Ohjepalaute** nostaa tarkistettavaksi ohjeet, joista on 90 päivässä vähintään kolme kielteistä arviota ja enemmän kielteisiä kuin myönteisiä arvioita. Sama henkilö voi antaa useita arvioita eri hauista. Sisältö ei muutu automaattisesti.
+
+Pysäytä käynnissä oleva paikallinen palvelu ennen tilan vaihtoa. Käytä kevyttä hakua komennolla `./start.sh` tai kokeile mallihakua komennolla `SUPPORT_KEYWORD_ONLY=0 ./start.sh`. Käynnistä jälkimmäistä varten Ollama ja varmista mallien saatavuus. [Mitatut ajat ja testit](TESTAUS.md).
+
+## Oma asennus 1.1.0
 
 Aja macOS- tai Linux-koneella projektikansiossa `./start.sh`, kun uv on asennettu. Ensimmäinen käynnistys tarvitsee verkkoyhteyden riippuvuuksia varten. Valitse admin-tunnukselle salasana ja avaa http://127.0.0.1:8765. Oletuksena kevyt sanahaku toimii ilman pilveä ja kielimallia. Pikakäynnistys synkronoi paikallisen virtuaaliympäristön ja poistaa ylimääräiset lisäosat. Käytä palvelimella [palvelinohjetta](PALVELIN.md).
 
 - **[Oma dokumentaatio ja ohjeiden jakaminen](OHJEPAKETIT.md)**. Tuonti tekstitiedostosta onnistuu paikallisesti. Allekirjoitettujen pakettien siirrot ovat oletuksena suljettuja. Julkisessa esittelyssä ei ole siirtotoimintoa.
 - **Ulkoasu**. Kokeile `SUPPORT_NAME="Kidepolku IT" SUPPORT_THEME=teal ./start.sh`. Teemat ovat blue, teal ja plum. Nimi näkyy jo ennen kirjautumista.
 - **Raportointi**. Rajaa tukipyynnöt ja vie enintään 200 uusinta osumaa CSV-tiedostoon tai valitse tulostusikkunassa PDF-tallennus. Käyttäjä saa vain omat pyyntönsä. Säilytä tiedostot suojatussa paikassa.
-- **Päivitys versiosta 0.9.0**. Tee ensin `.venv/bin/python manage.py backup` ja varmista avaimen saatavuus. Pysäytä vanha prosessi, päivitä lähdekoodi ja käynnistä samasta kansiosta. Älä alusta olemassa olevaa kantaa uudelleen.
+- **Päivitys versiosta 0.9.0 tai 1.0.0**. Tee ensin `.venv/bin/python manage.py backup` ja varmista avaimen saatavuus. Pysäytä vanha prosessi, päivitä lähdekoodi ja käynnistä samasta kansiosta. Älä alusta olemassa olevaa kantaa uudelleen.
 
 ### Versiossa 0.9.0 lisättyä
 
@@ -62,7 +71,7 @@ Jos koneessa on vähän muistia, käynnistä palvelu seuraavasti. Pysäytä ensi
 SUPPORT_KEYWORD_ONLY=1 .venv/bin/python app.py
 ```
 
-Perusohjeet, paikalliset hakusanat ja tukipyynnöt toimivat edelleen. Jos sopivaa ohjetta ei löydy, käyttäjä voi tarkentaa kysymystä tai täyttää pyynnön heti. Tavallinen käynnistys käyttää tarvittaessa paikallista Ollamaa. Mallit ajetaan peräkkäin.
+Perusohjeet, paikalliset hakusanat ja tukipyynnöt toimivat edelleen. Jos sopivaa ohjetta ei löydy, käyttäjä voi tarkentaa kysymystä tai täyttää pyynnön heti. Suoraan käynnistetty app.py käyttää tarvittaessa paikallista Ollamaa, ellei SUPPORT_KEYWORD_ONLY=1 ole asetettu. Mallit ajetaan peräkkäin.
 
 ## Ohjeiden laadun seuranta 0.8.0
 

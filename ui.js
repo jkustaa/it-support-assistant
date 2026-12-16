@@ -278,7 +278,15 @@ chatForm.onsubmit = async (e) => {
     }
     clearHint();
     fresh.forEach(([id]) => seen.add(id));
-    bubble(data.answer);
+    const reply = bubble(data.answer);
+    if (fresh.length)
+      add(
+        "small",
+        data.method === "semantic"
+          ? " Paikallinen Qwen arvioi valmiin ohjeen sopivaksi."
+          : " Osuma löytyi hakusanoilla ilman kielimallia.",
+        reply,
+      );
     byId("feedback").hidden = !fresh.length || Boolean(saved);
     for (const [key, title, solution] of fresh) {
       const box = bubble(key + " · " + title + "\n" + solution, "source");
@@ -648,6 +656,29 @@ async function view(title, path, payload, render) {
 }
 byId("openStats").onclick = () =>
   view("Palvelutasot", "/stats", {}, (data) => {
+    add("h3", "Mahdolliset häiriöt · 30 min");
+    add(
+      "small",
+      "Enintään 500 uusinta pyyntöä. Vähintään kolme eri tunnusta ja sama palvelu avoimissa pyynnöissä.",
+    );
+    if (!data.clusters.length) add("p", "Ei havaittuja ryhmiä.");
+    for (const group of data.clusters) {
+      add(
+        "h4",
+        group.service +
+          " · " +
+          group.count +
+          " pyyntöä · " +
+          group.users +
+          " tunnusta",
+      );
+      add(
+        "p",
+        "Tarkista uusimmat pyynnöt " +
+          group.ids.map((id) => "#" + id).join(", ") +
+          ". Julkaise häiriötiedote vasta, kun olet varmistanut yhteisen syyn.",
+      );
+    }
     add("h3", "Chatin vastaukset · 90 päivää");
     const [hit, miss, handoff] = data.usage;
     add(
@@ -681,6 +712,13 @@ byId("openStats").onclick = () =>
             " %)"
         : "Ei palautetta tällä jaksolla.",
     );
+    if (data.review.length) {
+      add("h4", "Tarkista ohjeet · " + data.review.join(", "));
+      add(
+        "small",
+        "Vähintään kolme kielteistä arviota ja enemmän kielteisiä kuin myönteisiä. Tarkista sisältö ja hakusanat ennen muutoksia.",
+      );
+    }
     for (const [key, positive, negative] of data.ratings)
       add(
         "div",
@@ -933,6 +971,7 @@ byId("openDesk").onclick = () => {
 function signedIn(data) {
   byId("openDesk").hidden = data.role === "requester";
   byId("sso").hidden = true;
+  byId("diagnostics").hidden = data.role !== "admin";
   byId("audit").hidden = data.role !== "admin";
   byId("passwordButton").hidden = Boolean(data.external);
   byId("mfa").hidden = Boolean(data.external || data.mfa);
@@ -1065,3 +1104,53 @@ byId("mfa").onclick = () => {
   });
 };
 initSignIn();
+
+byId("diagnostics").onclick = () =>
+  view(
+    "Haun toiminta",
+    "/diagnostics",
+    {},
+    ({ keyword_only, busy, counts: c }) => {
+      add(
+        "h3",
+        keyword_only
+          ? "Kevyt haku · Ollama pois käytöstä"
+          : "Sanahaku ja tarvittaessa paikallinen Ollama",
+      );
+      if (!keyword_only)
+        add(
+          "p",
+          busy
+            ? "Mallihaku käynnissä."
+            : "Mallihaku vapaa. Mallien saatavuutta ei ole tarkistettu.",
+        );
+      add(
+        "small",
+        "Palvelinprosessin käynnistyksestä alkaen. Päivitä avaamalla näkymä uudelleen.",
+      );
+      add("h3", "Chatin haut · " + (c.queries || 0));
+      if (c.queries)
+        add(
+          "p",
+          "Keskimääräinen hakuaika " + Math.round(c.ms / c.queries) + " ms",
+        );
+      for (const [key, label] of Object.entries({
+        keyword: "Sanahaku löysi ohjeen",
+        semantic: "Qwen hyväksyi ohjeen",
+        dialog: "Tarkennus tai siirto lomakkeelle",
+        miss: "Sanahaku ilman osumaa",
+        weak: "Epäselvä vektoriosuma",
+        rejected: "Qwen ei vahvistanut osumaa",
+        busy: "Malli varattu",
+        error: "Mallihaku epäonnistui",
+      }))
+        add("p", label + " · " + (c[key] || 0));
+      add("h3", "Ollaman kutsuyritykset");
+      add("p", "qwen3-embedding:0.6b · " + (c.embed || 0));
+      add("p", "qwen2.5:3b · " + (c.chat || 0));
+      add(
+        "small",
+        "Yksi haku voi vaatia useita kutsuja. Mittareihin ei tallenneta kysymyksiä tai käyttäjätunnuksia.",
+      );
+    },
+  );

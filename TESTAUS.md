@@ -1,5 +1,15 @@
 # Testaus 16.12.2026
 
+## Versio 1.1.0
+
+Paikallinen testisarja sisältää 83 Python-testiä, 4 Node-testiä ja 13 Chrome-selaintestiä. Uudet tarkistukset kattavat muun muassa ylläpitäjän mittarin käyttöoikeuden, hakumenetelmän, laskurien tietosisällön, palaute-ehdotuksen ja häiriöryhmän aikarajan, tilan ja eri omistajat.
+
+### Kertamittaukset paikallisella Ollamalla
+
+Synteettinen muistitietokanta ja mallihaku sallittuna. Sanahaku löysi tulostinohjeen 1 millisekunnissa. ”Asiakirjan siirto keskeytyy” vei 34,56 sekuntia sisältäen ohjeiden vektoroinnin. ”Esitys pimeni” vei 2,43 sekuntia valmiilla indeksillä. Kumpikin vektoriosuma jäi epäselväksi, joten arviointimallia ei kutsuttu.
+
+Erillisessä toimintatestissä ohitettiin sanahaku ja syötettiin KB-001-ohjeen otsikko, hakusanat ja ratkaisu sellaisinaan. Kaksi qwen3-embedding:0.6b-kutsua ja yksi qwen2.5:3b-kutsu tuottivat hyväksytyn osuman 71,02 sekunnissa. Tämä tarkistaa malliketjun toiminnan. Aineisto ei riitä tarkkuuden tai tyypillisten vasteaikojen arviointiin.
+
 ## Versio 1.0.0
 
 Paikallisesti läpäistiin 80 Python-testiä kaikilla lisäosilla, 4 Node-testiä ja 13 Chrome-selaintestiä. Testit kattavat muun muassa roolirajaukset, salatun siirron, väärän salasanan, vieraan avaimen, muutetun sisällön, vanhentuneen hyväksynnän sekä raportoinnin. Tulostus testattiin selaimen tulostustyyleillä ja PDF-tulosteella. Käyttöjärjestelmän tallennusikkunaa ei automatisoitu.

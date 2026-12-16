@@ -343,7 +343,12 @@ class HttpTests(unittest.TestCase):
         self.assertFalse(self.request("/report", dict(owner="alice"))["items"])
         for role in ("alice", "support"):
             self.login(role)
-            for path in ("/pack-review", "/pack-export", "/pack-accept"):
+            for path in (
+                "/diagnostics",
+                "/pack-review",
+                "/pack-export",
+                "/pack-accept",
+            ):
                 self.request(path, dict(role="admin", confirmed=True), 403)
         self.assertEqual(len(self.request("/report")["items"]), 1)
         self.assertFalse(self.request("/report", dict(priority="P1"))["items"])

@@ -36,6 +36,7 @@ ADMIN = {
     "/pack-accept",
     "/pack-export",
     "/configure",
+    "/diagnostics",
     "/audit",
     "/approve",
     "/withdraw",
