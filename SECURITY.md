@@ -1,4 +1,4 @@
-# Tietoturva 1.5.0
+# Tietoturva 1.6.0
 
 ## Vertailu ja ohjattu keskustelu
 
@@ -105,3 +105,9 @@ Automaattiset SQLCipher-kopiot käyttävät samaa avainta kuin tietokanta. Kopio
 - **Poistaminen.** Ohjekortin poistaminen vaikuttaa uusiin hakuihin. Aiemmat vastaukset, jo käynnissä oleva haku ja varmuuskopiot voivat sisältää ohjetta. Vektorimuisti siivotaan seuraavassa semanttisessa haussa tai prosessin päättyessä. Tietokannan rivin poistaminen ei takaa fyysistä ylikirjoitusta.
 
 Kaikki tehtävät toimivat saman Python-prosessin oikeuksilla. Moduulirajat eivät eristä käyttöjärjestelmätasolla. Työpaikkakokeilussa pidä verkkohaku pois päältä, ellei sille ole hyväksyntää. Ennen tuotantoa sijoita noutaja erilliseen ympäristöön ilman pääsyä tietokantaan ja rajaa ulosmenevät yhteydet myös verkkotasolla.
+
+## Labin luottamusraja
+
+[Valinnainen prosessi](INTEGRAATIOT.md#alertmanager) kuuntelee vain osoitteessa 127.0.0.1:18765. POST /alerts hyväksyy enintään 16 KiB JSONia ja erillisen 256-bittisen Bearer-tunnuksen. Kiinteä lähde, vakavuus ja kuvaus estävät vapaiden kenttien siirtymisen tukipyyntöön. Tunnus ei anna luku-, ratkaisu- tai komentooikeutta. Prosessi itse tarvitsee kirjoitusoikeuden kantaan.
+
+HTTP kulkee Docker Desktopin kautta salaamattomana. Labin paikallinen Alertmanager-rajapinta sallii myös paikalliset syötteet. Tunnus todentaa välittäjän, ei häiriön aitoutta. Epäluotettava paikallinen ohjelma voisi aiheuttaa vääriä pyyntöjä. Älä käytä jaetulla koneella, julkaise portteja verkkoon tai avaa tunnelia. Säilytä tunnus yksityisenä (0600). Vaihda se pysäyttämällä molemmat prosessit, siirtämällä vanha avain pois käytöstä ja alustamalla uusi. Älä käytä tietokannan avainta webhookissa.

@@ -142,14 +142,7 @@ def process(db, path, data, owner=None, scope=None):
     )
     with db:
         if path == "/save":
-            key = db.execute(
-                """
-                INSERT INTO tickets(id,owner,issue,impact,attempted,priority,state,resolution,resolved_at)
-                VALUES((SELECT max(highest,coalesce((SELECT max(id) FROM tickets),0))+1 FROM retired),?,?,?,?,?,?,?,CASE WHEN ?='Ratkaistu' THEN CURRENT_TIMESTAMP END)""",
-                (owner, *values),
-            ).lastrowid
-            desk.record(db, key, owner, "Pyyntö luotu")
-            return dict(id=key)
+            return dict(id=insert_ticket(db, owner, values))
         key = number(data.get("id"))
         revision = number(data.get("revision"))
         if not db.in_transaction:
@@ -165,3 +158,17 @@ def process(db, path, data, owner=None, scope=None):
         if not changed.rowcount:
             raise Conflict()
         return dict(id=key)
+
+
+def insert_ticket(db, owner, values):
+    """Insert a validated ticket and initial event in the caller’s transaction."""
+    import desk
+
+    key = db.execute(
+        """
+        INSERT INTO tickets(id,owner,issue,impact,attempted,priority,state,resolution,resolved_at)
+        VALUES((SELECT max(highest,coalesce((SELECT max(id) FROM tickets),0))+1 FROM retired),?,?,?,?,?,?,?,CASE WHEN ?='Ratkaistu' THEN CURRENT_TIMESTAMP END)""",
+        (owner, *values),
+    ).lastrowid
+    desk.record(db, key, owner, "Pyyntö luotu")
+    return key

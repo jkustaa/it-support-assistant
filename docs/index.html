@@ -174,10 +174,19 @@
       <noscript
         >Esittely tarvitsee JavaScriptin. Selaimesi ei suorita sitä.</noscript
       >
+      <details class="incident" id="incident">
+        <summary>Hälytyksestä tukipyynnöksi · paikallinen mittaus</summary>
+        <ol>
+          <li>API palautti virheen 503. Prometheus havaitsi häiriön 7,07 sekunnissa.</li>
+          <li>P1-pyyntö syntyi 1,03 s havainnosta. Toistuva hälytys ei luonut uutta pyyntöä.</li>
+          <li>Palautus kirjautui 5,10 s korjauskomennosta. Tukihenkilö tarkistaa palvelun ja vahvistaa ratkaisun.</li>
+        </ol>
+        <p>Toisessa kokeessa yhteys katkesi. Uusintayritys onnistui. Tämä sivu näyttää tallennetut tulokset ilman yhteyttä palvelimeen.</p>
+      </details>
     </main>
     <footer>
       <a href="vertailu.html">Hakuvertailu</a> ·
-      IT Support Assistant 1.5.0 · Selainharjoitus ilman palvelinta tai
+      IT Support Assistant 1.6.0 · Selainharjoitus ilman palvelinta tai
       kielimallia.
       <a
         href="https://github.com/jkustaa/it-support-assistant/blob/main/SECURITY.md"

@@ -1,4 +1,4 @@
-# IT Support Assistant 1.5.0
+# IT Support Assistant 1.6.0
 
 ## Ohjatut tarkistukset
 
@@ -89,3 +89,7 @@ Yleisohjeet on kirjoitettu ensitukea varten. Tarkista työpaikan omat käytänn�
 - KB-024 · [SharePointin käyttöoikeudet](https://learn.microsoft.com/en-us/troubleshoot/sharepoint/administration/sharepoint-online-inaccessible)
 
 [Toistettavat mittaukset](TESTAUS.md) · [Tietoturva ja säilytysajat](SECURITY.md) · [Palvelinkäyttö](PALVELIN.md)
+
+## Hälytysten vastaanotto
+
+[Erillinen HTTP-prosessi](INTEGRAATIOT.md#alertmanager) käyttää samaa pyynnön luontia ja tapahtumahistoriaa kuin työpöytä. Palautuminen nostaa versionumeroa, jolloin aiemmin avattu muokkaus vaatii uudelleenlatauksen. Käyttäjäroolin omistajarajaus sulkee automaattiset pyynnöt sen näkymästä.

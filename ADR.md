@@ -1,4 +1,4 @@
-# Arkkitehtuuripäätökset 1.5.0
+# Arkkitehtuuripäätökset 1.6.0
 
 ## 001 · Sanahaku ensin
 
@@ -19,3 +19,7 @@ REST ja MCP lukevat erillistä julkista ohjekokoelmaa. Ne eivät tarvitse tukipy
 ## 005 · Julkaisun tarkistukset
 
 Lukitsemme testiaineiston tiivisteellä ja mittaamme myös vääriä ohjeita. Pelkkä vastausten määrä palkitsisi arvailua. Riippuvuustarkistukset ajetaan myös ajastetusti, koska ilmoituksia voi tulla julkaisun jälkeen. Synteettisen testin läpäisy ei osoita toimivuutta työpaikan omalla sanastolla.
+
+## Erillinen hälytysvastaanotin
+
+Pidämme ohjehaun ja hälytysten kirjoitusoikeudet erillään. Yksi kiinteä lähde mahdollistaa atomisen toistojen tunnistuksen ilman uutta viestijonoa. Hintana on rajallinen uudelleentoimitus pitkissä katkoissa. [Rajaukset](SECURITY.md#labin-luottamusraja).

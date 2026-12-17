@@ -468,3 +468,18 @@ nav button:hover,
     margin: 0;
   }
 }
+
+.incident {
+  margin-top: 24px;
+  padding: 18px;
+  background: white;
+  border-left: 4px solid #00695c;
+  border-radius: 8px;
+}
+.incident summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.incident li {
+  margin-block: 8px;
+}

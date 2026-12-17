@@ -1,4 +1,20 @@
-# Testaus 16.12.2026
+# Testaus 17.12.2026
+
+## Versio 1.6.0 · paikallinen Alertmanager
+
+[Toisto-ohje](INTEGRAATIOT.md#alertmanager). Docker Desktop, oikea API:n HTTP 503 -vikatila, Prometheus, Alertmanager ja erillinen SQLCipher-kanta. Viimeisen kahden kierroksen kokeen havainnot sekunteina.
+
+| Väli | Normaali | Vastaanotin aluksi pysäytetty |
+| --- | ---: | ---: |
+| Havaittu 503 → firing | 7,07 | 6,53 |
+| firing → pyyntö kannassa | 1,03 | 1,69 |
+| Vikakomento → pyyntö kannassa | 8,57 | 8,64 |
+| Palautuskomento → HTTP 200 ja terve mittari | 2,03 | 1,97 |
+| Palautuskomento → palautumismerkintä | 5,10 | 5,03 |
+
+Tarkistusväli noin 250 ms sekä kyselyajat. Eri lähtöhetkien vuoksi rivit eivät summaudu. Kumpikin häiriö synnytti yhden avoimen P1-pyynnön. Molemmissa havaittiin toisto. Toisessa havaittiin toimitusvirhe ennen käynnistystä. Puuttuva ja väärä tunnus palauttivat 401, rikkinäinen JSON oikealla tunnuksella 400. Näistä ei syntynyt pyyntöjä. Tulokset kuvaavat kahta havaintoa, eivät palvelutasolupausta.
+
+Paikallisesti 105 Python-testiä, joista 100 läpäisi ja 5 ohitettiin. Kaikki 6 Node-testiä ja 19 selaintestiä läpäisivät tarkistukset. Uusi test_alert_receiver kattaa myös neljä samanaikaista toimitusta, simuloidun tietokantavirheen (503), tapahtumien vaihtuneen järjestyksen, käyttäjärajauksen ja vahvistuksen.
 
 ## Versio 1.5.0 · 17.12.2026
 

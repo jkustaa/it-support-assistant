@@ -1,4 +1,9 @@
 const englishLabels = {
+  "Hälytyksestä tukipyynnöksi · paikallinen mittaus": "From alert to ticket · local measurement",
+  "API palautti virheen 503. Prometheus havaitsi häiriön 7,07 sekunnissa.": "The API returned HTTP 503. Prometheus detected the outage in 7.07 seconds.",
+  "P1-pyyntö syntyi 1,03 s havainnosta. Toistuva hälytys ei luonut uutta pyyntöä.": "A P1 ticket appeared 1.03 s after detection. Repeat notifications created no extra tickets.",
+  "Palautus kirjautui 5,10 s korjauskomennosta. Tukihenkilö tarkistaa palvelun ja vahvistaa ratkaisun.": "Recovery was recorded 5.10 s after the restore command. Support verifies service health and confirms resolution.",
+  "Toisessa kokeessa yhteys katkesi. Uusintayritys onnistui. Tämä sivu näyttää tallennetut tulokset ilman yhteyttä palvelimeen.": "In the second drill the connection failed. A retry succeeded. This page shows recorded results offline.",
   Hakuvertailu: "Search comparison",
   "IT-tuki | Tukityöpöytä": "IT support · Service desk",
   "Siirry sisältöön": "Skip to content",
@@ -117,8 +122,8 @@ const englishLabels = {
   "Hylkää luonnos": "Discard draft",
   "Esittely tarvitsee JavaScriptin. Selaimesi ei suorita sitä.":
     "This demo requires JavaScript.",
-  "IT Support Assistant 1.5.0 · Selainharjoitus ilman palvelinta tai kielimallia.":
-    "IT Support Assistant 1.5.0 · Browser demo without a server or language model.",
+  "IT Support Assistant 1.6.0 · Selainharjoitus ilman palvelinta tai kielimallia.":
+    "IT Support Assistant 1.6.0 · Browser demo without a server or language model.",
   Tietoturva: "Security",
   "Näytä haun vaiheet": "Show search steps",
   "Tunnisteiden peittosäännöt suoritettu": "Identifier masking rules applied",

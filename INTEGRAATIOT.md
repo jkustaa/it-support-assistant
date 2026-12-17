@@ -1,4 +1,4 @@
-# Integraatioiden kokeilu · 1.5.0
+# Integraatioiden kokeilu · 1.6.0
 
 Intel-Macilla käytä MCP:lle Dockeria ja Entraa varten Linux-testiympäristöä. [Lisäosien asennus ja rajoitukset](KAYTTO-14.md).
 
@@ -76,3 +76,18 @@ printf 'Authorization: Bearer %s\n' "$(cat "$TOKEN_DIR/token")" |
 Tee ensin [Entra-perusasetukset](PALVELIN.md). Valinnainen `SUPPORT_ENTRA_REQUIRED_ROLE=Support.Access` edellyttää täsmälleen tätä sovellusroolia varmennetun ID-tokenin [roles-taulukossa](https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference). Määritä rooli sovellukselle Microsoft Entrassa ja anna se koekäyttäjälle ennen vaatimuksen kytkemistä. Varmista erillinen paikallinen ylläpitopääsy.
 
 Rooli toimii kirjautumisen lisäehtona. Palvelin tarkistaa edelleen paikallisen tilin ja sen oikeudet. Puuttuva tai väärä rooli estää uuden Entra-kirjautumisen. Jo avattua istuntoa ei arvioida jatkuvasti uudelleen. Paikallinen kirjautuminen säilyy ennallaan. Oikeaa organisaatiota ei käytetty testeissä.
+
+## Alertmanager
+
+Käytä yhden käyttäjän luotettua konetta ja paikallista Docker Desktopia. Sijoita [Lab](https://github.com/jkustaa/enterprise-infrastructure-lab/blob/main/WEBHOOK.md) ja Assistant rinnakkaisiin kansioihin niiden alkuperäisillä nimillä. Asenna Assistantin perusriippuvuudet komennolla `uv sync --locked --python 3.12`. Maksullisia palveluita tai kielimallia ei tarvita.
+
+**Eristetty koe**. Pysäytä ensin Lab ja erillinen vastaanotin. Aja Labin kansiossa `sh hook.sh test`. Koe käyttää omaa salattua kantaa, luo kaksi häiriötä ja poistaa testiaineiston. Tulokset näkyvät päätteessä. [Mittaukset](TESTAUS.md).
+
+**Tallennus omaan jonoon**. Varmuuskopioi kanta ja käynnistä Assistant tavalliseen tapaan. Käytä samaa paikallista tietokantaa ja avainta vastaanottimen prosessissa.
+
+1. Luo tunnus kerran Labissa komennolla `sh hook.sh init`.
+2. Käynnistä Assistantin kansiossa `.venv/bin/python alert_receiver.py --token-file ../enterprise-infrastructure-lab/secrets/receiver.key`. Jätä prosessi käyntiin.
+3. Käynnistä Labissa `sh hook.sh up`. Odota tervettä palvelua. Luo hallittu häiriö komennolla `docker compose exec -T api touch /tmp/fault`. Palauta palvelu aina komennolla `docker compose exec -T api rm -f /tmp/fault`.
+4. Tarkista HTTP 200 osoitteessa http://127.0.0.1:18100/health ja avaa P1-pyyntö uudelleen. Tarkista aikajana, kirjaa ratkaisu ja vahvista. Lopeta Lab komennolla `sh hook.sh down` ja vastaanotin Ctrl+C:llä. Tavallinen Lab käynnistyy ilman välitystä.
+
+Vastaanotin hyväksyy yhden Alertmanager v4 -hälytyksen kerrallaan. Kohde on kiinteä, joten UTC-muotoinen aloitusaika erottaa häiriöt. SQLCipherin kirjoituslukko kattaa tunnisteen, pyynnön ja tapahtumat. Toisto saa vastauksen 200. Ensin saapuva palautuminen luo avoimen pyynnön palautumismerkinnällä. Uusi aloitusaika tulkitaan uudeksi häiriöksi myös lähettäjän tilan kadotessa. Yli vuorokauden vanha alkava tai päättynyt tapahtuma hylätään. Kellon sallittu etumatka on kaksi minuuttia. Pitkä katkos voi hukata ilmoituksen. Tarkista tällöin tilanne Prometheuksesta ja jonosta käsin.

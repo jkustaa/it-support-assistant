@@ -1,5 +1,9 @@
 # IT-tuen käyttö ja aiempien versioiden ominaisuudet
 
+## Valinnainen hälytysjono 1.6.0
+
+Varmuuskopioi kanta ennen päivitystä. [Erillinen vastaanotin](INTEGRAATIOT.md#alertmanager) luo ensimmäisellä hyväksytyllä hälytyksellä lab_alerts-taulun. Tavallinen käyttö ei edellytä vastaanotinta. Avaa tuen jonossa P1-pyyntö ja päivitä näkymä palautumisen jälkeen. Tarkista palvelu, kirjaa ratkaisu ja vahvista tallennus. Jos versio ehti muuttua, avaa pyyntö uudelleen.
+
 ## Ohjattu vianmääritys 1.5.0
 
 Valitse esittelyssä **Muut ei kuule mua → Rajaa ongelmaa → Kyllä → Testi ei auttanut**. Tarkista luonnos, kuvaa vaikutus työhön ja vahvista vain halutessasi. Valinta **En voi testata** kirjaa testin tekemättömäksi. Olemassa olevaa käyttäjän tekstiä ei korvata. Suora reitti tukipyyntöön on aina käytettävissä. Ohjattu polku on tarjolla yhdelle selkeälle tulostimen, mikrofonin, kameran tai kuulokkeiden ohjeelle. Aiempi tarkennus vie yhden kahdesta kysymyksestä.

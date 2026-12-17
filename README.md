@@ -1,8 +1,12 @@
-# IT Support Assistant 1.5.0
+# IT Support Assistant 1.6.0
 
 [Browser demo](https://jkustaa.github.io/it-support-assistant/?lang=en) · [Finnish demo](https://jkustaa.github.io/it-support-assistant/) · [OpenAPI](openapi.json)
 
 Search approved troubleshooting guides, turn an unresolved question into an editable ticket and track it through the support queue. The browser demo uses fictional data and resets on reload. It runs without authentication, persistence or a language model.
+
+## Optional local incident intake · 1.6.0
+
+[Enterprise Infrastructure Lab](https://github.com/jkustaa/enterprise-infrastructure-lab/blob/main/WEBHOOK.md) can send one narrowly defined Alertmanager event to a separate loopback listener. Two real local drills produced one P1 ticket each, including a retry after disconnection. Recovery adds a note. Staff must verify and confirm resolution. [Setup and trust boundary in Finnish](INTEGRAATIOT.md#alertmanager).
 
 ## Search comparison · 1.5.0
 
