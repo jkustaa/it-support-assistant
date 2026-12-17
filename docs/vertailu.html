@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Hakuvertailu · IT Support Assistant</title>
+    <link rel="stylesheet" href="vertailu.css" />
+    <script defer src="baseline.js"></script>
+    <script defer src="results.js"></script>
+    <script defer src="vertailu.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong>IT Support Assistant</strong
+        ><a href="index.html">Takaisin esittelyyn</a>
+      </nav>
+    </header>
+    <main>
+      <small>VERSIO 1.5.0 &nbsp; / &nbsp; PAIKALLINEN MITTAUS</small>
+      <h1>Löytyikö oikea ohje?</h1>
+      <p>
+        40 kuvitteellista tukitilannetta, 24 ohjetta ja kolme hakutapaa. Mittaus
+        kertoo ensimmäisestä vastauksesta. Ongelman ratkeamista työpaikalla ei
+        ole mitattu.
+      </p>
+      <div class="filters">
+        <label
+          >Mittaus<select id="run">
+            <option value="before">Ensimmäinen ajo</option>
+            <option value="after">Uusinta korjausten jälkeen</option>
+          </select></label
+        >
+        <label
+          >Odotettu vastaus<select id="type">
+            <option value="all">Kaikki tilanteet</option>
+            <option value="guide">Ohje</option>
+            <option value="?">Tarkennus</option>
+            <option value="-">Ohjaus tukeen</option>
+          </select></label
+        >
+      </div>
+      <p id="note"></p>
+      <div id="cards" aria-live="polite"></div>
+      <section>
+        <h2>Tutki yksittäisiä tapauksia</h2>
+        <label
+          ><input id="miss" type="checkbox" /> Näytä vain tapaukset, joissa
+          jokin hakutapa epäonnistui</label
+        >
+        <p>Valitse kysymys nähdäksesi vastaukset ja mitatut hakuajat.</p>
+        <div id="cases"></div>
+      </section>
+      <section>
+        <h2>Miten tuloksia luetaan?</h2>
+        <p>
+          <b>Sanahaku</b> käyttää sanastoa ja suomen taivutusmuotoja.
+          <b>Vektorihaku</b> vertaa Qwenin laskemia tekstivektoreita.
+          <b>Yhdistelmähaku</b> käyttää sanahakua ensin. Vasta ilman osumaa se
+          voi käyttää vektoreita ja Qwenin tekemää tarkistusta.
+        </p>
+        <p>
+          Oikeaksi hyväksytään odotettu ohjetunnus, tarkentava kysymys tai
+          perusteltu ohjeesta pidättäytyminen. Tukeen ohjaaminen tarkoittaa
+          tässä, että hakija jäi ilman ohjetta tai tarkennusta. Tukipyyntöä ei
+          luoda automaattisesti. Tekninen virhe ei ole onnistunut ohjaus.
+        </p>
+        <p>
+          Ajat ovat yhden Intel-Macin mittauksia. Mediaani on järjestettyjen
+          aikojen keskikohta. Mallin käynnistys voi hidastaa yksittäistä hakua.
+          Sivu näyttää tallennetut tulokset eikä lähetä kyselyjä palvelimelle.
+        </p>
+        <a
+          href="https://github.com/jkustaa/it-support-assistant/blob/main/TESTAUS.md"
+          >Testimenetelmä ja rajoitukset</a
+        >
+      </section>
+    </main>
+  </body>
+</html>

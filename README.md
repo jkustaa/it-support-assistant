@@ -1,12 +1,20 @@
-# IT Support Assistant 1.4.0
+# IT Support Assistant 1.5.0
 
 [Browser demo](https://jkustaa.github.io/it-support-assistant/?lang=en) · [Finnish demo](https://jkustaa.github.io/it-support-assistant/) · [OpenAPI](openapi.json)
 
 Search approved troubleshooting guides, turn an unresolved question into an editable ticket and track it through the support queue. The browser demo uses fictional data and resets on reload. It runs without authentication, persistence or a language model.
 
+## Search comparison · 1.5.0
+
+[Explore the two runs](https://jkustaa.github.io/it-support-assistant/vertailu.html).
+On 40 new synthetic cases, keyword and hybrid search each matched 34 expected
+first responses. After inspecting the errors and revising the rules, both
+matched 37 on the same set. Vector retrieval matched 20 in both runs.
+These counts include clarification and abstention. They do not measure resolved tickets.
+
 ## Try the workflow
 
-In the Finnish demo, select **Muut ei kuule mua**. Inspect the search steps for microphone guide KB-003. Choose **Ei auttanut**, describe the impact and confirm the draft. Switch to **IT-tuki**, record a resolution and mark the ticket **Ratkaistu**. Return to the requester view to check the answer.
+In the Finnish demo, select **Muut ei kuule mua**. Inspect the search steps for microphone guide KB-003. Choose **Rajaa ongelmaa**, **Kyllä** and **Testi ei auttanut**, describe the impact and confirm the draft. Switch to **IT-tuki**, record a resolution and mark the ticket **Ratkaistu**. Return to the requester view to check the answer.
 
 ![Self-service search](kuvat/itsepalvelu.png)
 ![Support queue](kuvat/tyojono.png)

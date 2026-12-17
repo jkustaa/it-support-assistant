@@ -1,5 +1,25 @@
 # Testaus 16.12.2026
 
+## Versio 1.5.0 · 17.12.2026
+
+[Hakuvertailu](https://jkustaa.github.io/it-support-assistant/vertailu.html) näyttää kummankin ajon kaikki kysymykset ja vastausajat. [40 tapausta](checks/holdout.tsv) ja odotukset lukittiin SHA-256-tiivisteellä ennen ensimmäistä ajoa. Ne laadittiin käsin tunnettujen ohjeiden perusteella. Aineistossa ei ole samoja kysymyksiä kuin aiemmissa 106 ja 32 tapauksen sarjoissa. Ulkopuolista arvioijaa ei käytetty.
+
+| Hakutapa | Ensin oikein | Uusinta | Väärä ohje ennen → jälkeen | Turha ohjaus ennen → jälkeen | Uusinnan mediaani |
+| --- | --- | --- | --- | --- | --- |
+| Sanahaku | 34/40 | 37/40 | 2 → 0 | 4 → 3 | 0,21 ms |
+| Vektorihaku | 20/40 | 20/40 | 0 → 0 | 20 → 20 | 1 911 ms |
+| Yhdistelmähaku | 34/40 | 37/40 | 2 → 0 | 4 → 3 | 0,31 ms |
+
+Joka menetelmällä neljä oikeaa tarkennusta, kahdeksan aiheellista ohjeesta pidättäytymistä ja nolla teknistä virhettä kummassakin ajossa. Loput 28 edellyttivät oikeaa ensimmäistä ohjetta. Uusinnassa sana- ja yhdistelmähaku löysivät 25/28, vektorihaku 8/28. Turha ohjaus tarkoittaa puuttuvaa ensiosumaa, vaikka ohje löytyisi tietopankista. Mittaus ei havainnoi todellisia siirtoja, käyttäjän vahvistusta tai ongelman ratkeamista.
+
+Ensimmäinen ajo paljasti Teamsin ja SharePointin virheelliset etusijat. Korjattiin oireiden ja nimetyn palvelun käsittelyä sekä kalasteluviestin tunnistusta. Uusinta on regressiotesti. Kuulokkeiden kirjoitusvirhe, salasanan kelpaamattomuus ja verkkokansion taivutus jäivät ilman osumaa. Vanhoissa sarjoissa tulos säilyi 105/106 ja 30/32 ilman vääriä ensiohjeita.
+
+Suoritusjärjestys oli sanahaku, vektorihaku ja yhdistelmähaku samalla Intel-Macilla. Yksi suoritus per kysymys ja menetelmä kummassakin ajossa. Vektorihaku käyttää yhteistä tarkennusta ja qwen3-embedding:0.6b-mallia ilman sanapainoja. Kosiniraja on 0,50 ja ero seuraavaan vähintään 0,10. Yhdistelmähaku on sovelluksen normaali sanahaku ja sen jälkeen tarvittaessa painotettu vektorihaku sekä ehdollinen qwen2.5:3b-tarkistus. Indeksin esilaskenta ei sisälly aikoihin. Uusinnassa yhdistelmähaun kokonaisaika oli noin 20,8 sekuntia ja sanahaun noin 0,009 sekuntia. Mediaani peittää hitaat mallikyselyt.
+
+Aja `.venv/bin/python compare.py` tarkistaaksesi tallennetut tulokset ja nykyisen sanahaun. Komento `.venv/bin/python compare.py --live` ajaa menetelmät paikallisella Ollamalla. Valitsin `--write` yhdessä `--live`-valitsimen kanssa korvaa uusinnan tiedoston. Säilytä ensimmäinen ajo muuttumattomana. CI tarkistaa molemmat tallenteet ja sanahaun ilman mallipalvelua.
+
+Selaintestit kattavat vianmäärityksen molemmissa käyttöliittymissä, luonnoksen sisällön, kysymysrajan, vertailun suodattimet sekä automaattisen saavutettavuustarkistuksen 320 ja 1280 pikselin leveyksillä. Paikallinen kevyt asennus ohitti viisi lisäosatestiä. Käyttöoikeuksien ja SLA-määräaikojen aiemmat regressiotestit kuuluvat testisarjaan.
+
 ## Versio 1.4.0
 
 99 Python-testiä Linux-kontissa kaikilla lisäosilla, 5 Node-testiä ja 16 Chrome-testiä läpäistiin. Entran tunnukset olivat paikallisesti allekirjoitettuja testitunnuksia. Ed25519-yhteensopivuus tarkistettiin PyNaClin ja cryptography 50.0.2:n välillä molempiin suuntiin. Docker Desktopin kautta tehty Ollama-kutsu palautti 1 024 ulottuvuuden vektorin.

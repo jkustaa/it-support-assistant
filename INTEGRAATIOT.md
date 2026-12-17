@@ -1,4 +1,4 @@
-# Integraatioiden kokeilu · 1.4.0
+# Integraatioiden kokeilu · 1.5.0
 
 Intel-Macilla käytä MCP:lle Dockeria ja Entraa varten Linux-testiympäristöä. [Lisäosien asennus ja rajoitukset](KAYTTO-14.md).
 

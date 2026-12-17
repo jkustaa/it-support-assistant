@@ -1,4 +1,4 @@
-# Arkkitehtuuripäätökset 1.4.0
+# Arkkitehtuuripäätökset 1.5.0
 
 ## 001 · Sanahaku ensin
 

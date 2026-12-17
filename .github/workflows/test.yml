@@ -20,6 +20,7 @@ jobs:
       - run: npm ci --prefix checks --ignore-scripts
       - run: .venv/bin/python -m unittest
       - run: .venv/bin/python benchmark.py
+      - run: .venv/bin/python compare.py && node --check docs/vertailu.js
       - run: node --check docs/language.js && node --check transfer.js && node --check ui.js && node --check docs/desk.js && node --test test_demo.cjs
       - run: .venv/bin/python demo_catalog.py --check
       - run: .venv/bin/python evaluate.py --offline

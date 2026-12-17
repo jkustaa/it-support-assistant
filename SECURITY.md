@@ -1,4 +1,8 @@
-# Tietoturva 1.4.0
+# Tietoturva 1.5.0
+
+## Vertailu ja ohjattu keskustelu
+
+Julkiset mittaukset käyttävät vain lukittuja synteettisiä kysymyksiä ja muistissa alustettua esimerkkikantaa. Vianmäärityksen painikkeet käyttävät kiinteitä vaihtoehtoja. Yhteenveto jää muokattavaksi ennen tallennusta. Vertailusivu käyttää paikallisia tiedostoja, estää verkkopyynnöt sisältöturvakäytännöllä ja lisää tekstit DOM-rakenteeseen tekstinä. Julkisten tiedostojen sallittujen nimien luettelo tarkistetaan Node-testeissä.
 
 ## Riippuvuudet
 

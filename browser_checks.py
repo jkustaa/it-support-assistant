@@ -27,6 +27,11 @@ def demo(env, start):
     name = env["PATH_INFO"].removeprefix("/") or "index.html"
     if name not in {
         "index.html",
+        "vertailu.html",
+        "results.js",
+        "baseline.js",
+        "vertailu.js",
+        "vertailu.css",
         "desk.css",
         "demo.css",
         "desk.js",
@@ -143,6 +148,43 @@ class BrowserChecks(unittest.TestCase):
         expect(p.get_by_text("Mahdollisesti sama ongelma", exact=False)).to_be_visible()
         self.click("#1048 · Etäyhteys ei muodostu")
         expect(p.get_by_role("heading", name="Etäyhteys ei muodostu")).to_be_visible()
+
+    def test_guided_draft(self):
+        for local in (False, True):
+            p = self.login_local("requester") if local else self.visit(width=360)
+            self.click("Mikrofoni ei toimi" if local else "Muut ei kuule mua")
+            self.click("Rajaa ongelmaa")
+            self.click("Kyllä")
+            self.click("Testi ei auttanut")
+            expect(p.locator("#attempted" if local else "#tried")).to_have_value(
+                "KB-003 · Toimiiko mikrofoni muissa sovelluksissa? Kyllä · Testipuhelu ei auttanut."
+            )
+            expect(p.get_by_role("button", name="Rajaa ongelmaa")).to_have_count(0)
+            expect(p.locator("#impact")).to_have_value("")
+
+    def test_guided_limit(self):
+        p = self.visit()
+        p.locator("#message").fill("Ääni puuttuu")
+        self.click("Lähetä")
+        self.click("Mikrofoni")
+        self.click("Rajaa ongelmaa")
+        self.click("En voi testata")
+        expect(p.locator("#tried")).to_have_value("KB-003 · Testipuhelu jäi tekemättä.")
+        self.assertNotIn("muissa sovelluksissa", p.locator("#answer").inner_text())
+
+    def test_comparison(self):
+        p = self.visit(width=320)
+        p.get_by_role("link", name="Hakuvertailu").click()
+        expect(p.locator("#cards article").first).to_contain_text("34 / 40")
+        p.select_option("#run", "after")
+        expect(p.locator("#cards article").first).to_contain_text("37 / 40")
+        p.select_option("#type", "-")
+        expect(p.locator("#cases details")).to_have_count(8)
+        p.check("#miss")
+        expect(p.locator("#cases")).to_contain_text("Ei poikkeamia")
+        p.uncheck("#miss")
+        p.locator("summary").first.click()
+        self.scan(p, "comparison")
 
     def test_mobile_self_service(self):
         p = self.visit(width=375)

@@ -1,5 +1,11 @@
 # IT-tuen käyttö ja aiempien versioiden ominaisuudet
 
+## Ohjattu vianmääritys 1.5.0
+
+Valitse esittelyssä **Muut ei kuule mua → Rajaa ongelmaa → Kyllä → Testi ei auttanut**. Tarkista luonnos, kuvaa vaikutus työhön ja vahvista vain halutessasi. Valinta **En voi testata** kirjaa testin tekemättömäksi. Olemassa olevaa käyttäjän tekstiä ei korvata. Suora reitti tukipyyntöön on aina käytettävissä. Ohjattu polku on tarjolla yhdelle selkeälle tulostimen, mikrofonin, kameran tai kuulokkeiden ohjeelle. Aiempi tarkennus vie yhden kahdesta kysymyksestä.
+
+Käynnistä paikallisesti komennolla `./start.sh`. Päivityksessä noudata [asennusoppaan](KAYTTO-14.md) varmuuskopiointiohjetta. Versio 1.5.0 ei muuta tietokantarakennetta.
+
 Aloita [version 1.4.0 asennusohjeesta](KAYTTO-14.md). Vanhempien versioiden komentoesimerkit kuvaavat aikaisempaa ympäristöä. Intel-Macilla Strands, Entra ja MCP tarvitsevat nyt erillisen ympäristön.
 
 ## Versiossa 1.3.0 lisättyä

@@ -233,6 +233,7 @@ chatForm.onsubmit = async (e) => {
     return;
   }
   logBox.querySelector(".clarify")?.remove();
+  logBox.querySelector(".diagnose")?.remove();
   examples.remove();
   if (!messages.length && !saved) {
     if (browsing) {
@@ -301,6 +302,26 @@ chatForm.onsubmit = async (e) => {
     for (const [key, title, solution] of fresh) {
       const [label, body] = guideText(key, title, solution);
       const box = bubble(key + " · " + label + "\n" + body, "source");
+      if (
+        data.sources.length === 1 &&
+        seen.size === 1 &&
+        messages.length <= 2 &&
+        !browsing &&
+        !saved
+      )
+        diagnostic(
+          key,
+          box,
+          bubble,
+          messages.length > 1,
+          (note) => {
+            if (browsing || saved || pending || send.disabled) return;
+            if (!attempted.value.trim()) attempted.value = note;
+            else bubble(note);
+            byId("handoffChat").click();
+          },
+          () => byId("solvedChat").click(),
+        );
       const receipt = data.receipts?.[key];
       if (receipt)
         rateArticle(box, key, (helpful) =>
@@ -570,6 +591,8 @@ ticket.onsubmit = async (e) => {
   }
 };
 byId("handoffChat").onclick = () => {
+  logBox.querySelector(".diagnose")?.remove();
+  logBox.querySelector(".clarify")?.remove();
   byId("feedback").hidden = chatForm.hidden = true;
   bubble(
     "Täydennä vaikutus ja kokeillut vaiheet. Tallenna vasta tarkistettuasi tiedot.",

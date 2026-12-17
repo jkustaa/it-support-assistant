@@ -433,6 +433,10 @@ const catalog = {
     "vpnää": "vpn"
   },
   "phrases": {
+    "puhe ei kuulu": "mikrofoni",
+    "puheeni ei kuulu": "mikrofoni",
+    "ääneni ei kuulu": "mikrofoni",
+    "kalasteluviesti": "kalastelu",
     "c-asema": "levytila",
     "levy on täynnä": "levytila",
     "vpn-tunneli": "vpn",

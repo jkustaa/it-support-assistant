@@ -192,6 +192,13 @@ function bundledMatches(raw) {
     if (q.includes(phrase)) words.add(term);
   const hits = catalog.articles
     .filter(
+      ([id]) =>
+        !(
+          id === "KB-019" &&
+          ["mikrofoni", "kuulokkeet", "kamera"].some((w) => words.has(w))
+        ) && !(id === "KB-014" && words.has("sharepoint")),
+    )
+    .filter(
       ([, title, keys]) =>
         title.toLowerCase() === q || keys.split(" ").some((k) => words.has(k)),
     )
@@ -297,4 +304,131 @@ function showPath(parent, steps, outcome) {
   }
   details.append(title, list);
   parent.append(details);
+}
+
+// Only reviewed public guide IDs can start a bounded diagnostic path.
+function diagnostic(id, container, say, shortened, finish, solved) {
+  const local = (fi, en) => (english ? en : fi);
+  const paths = {
+    "KB-003": [
+      local(
+        "Toimiiko mikrofoni muissa sovelluksissa?",
+        "Does the microphone work in other apps?",
+      ),
+      local(
+        "Valitse kokoussovelluksessa oikea mikrofoni. Kokeile testipuhelua.",
+        "Select the microphone in the meeting app and make a test call.",
+      ),
+      local(
+        "Tarkista mikrofonin mykistys ennen testipuhelua.",
+        "Check the microphone mute switch before a test call.",
+      ),
+      local("Testipuhelu", "Test call"),
+    ],
+    "KB-007": [
+      local(
+        "Toimiiko kamera muissa sovelluksissa?",
+        "Does the camera work in other apps?",
+      ),
+      local(
+        "Tarkista kokoussovelluksen kameravalinta ja avaa esikatselu.",
+        "Select the camera in the meeting app and open the preview.",
+      ),
+      local(
+        "Tarkista suojaluukku ja sulje muut kameraa käyttävät sovellukset ennen esikatselua.",
+        "Check the shutter and close other camera apps before previewing.",
+      ),
+      local("Kameran esikatselu", "Camera preview"),
+    ],
+    "KB-008": [
+      local(
+        "Kuuluuko ääni muissa sovelluksissa?",
+        "Does audio work in other apps?",
+      ),
+      local(
+        "Valitse kokoussovelluksen äänilaite. Kokeile testiääntä hiljaisella voimakkuudella.",
+        "Select the output in the meeting app. Play a quiet test sound.",
+      ),
+      local(
+        "Tarkista järjestelmän äänilaite ja mykistys. Kokeile testiääntä hiljaisella voimakkuudella.",
+        "Check system output and mute settings. Play a quiet test sound.",
+      ),
+      local("Testiääni", "Test sound"),
+    ],
+    "KB-001": [
+      local("Onko oikea tulostin valittuna?", "Is the right printer selected?"),
+      local(
+        "Tarkista tulostusjono ja kokeile testisivua.",
+        "Check the print queue and try a test page.",
+      ),
+      local(
+        "Valitse oikea tulostin ja kokeile testisivua.",
+        "Select the right printer and try a test page.",
+      ),
+      local("Testisivu", "Test page"),
+    ],
+  };
+  if (!Object.hasOwn(paths, id)) return;
+  const [question, yes, no, test] = paths[id];
+  const notes = [id];
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "diagnose";
+  btn.textContent = local("Rajaa ongelmaa", "Troubleshoot");
+  container.append(btn);
+  function ask(value, options, respond) {
+    const box = say(value, "clarify");
+    choose(box, options, (choice) => {
+      box.classList.remove("clarify");
+      box.append(document.createTextNode(" " + choice));
+      respond(options.indexOf(choice));
+    });
+    box.querySelector("button").focus();
+  }
+  function check(hint) {
+    ask(
+      hint + " " + local("Auttoiko testi?", "Did the test help?"),
+      [
+        local("Ongelma poistui", "Problem resolved"),
+        local("Testi ei auttanut", "Test did not help"),
+        local("En voi testata", "Unable to test"),
+      ],
+      (answer) => {
+        if (!answer) return solved();
+        notes.push(
+          test +
+            local(
+              answer === 1 ? " ei auttanut." : " jäi tekemättä.",
+              answer === 1 ? " did not help." : " was not performed.",
+            ),
+        );
+        finish(notes.join(" · "));
+      },
+    );
+  }
+  btn.onclick = () => {
+    btn.remove();
+    if (shortened)
+      return check(
+        test +
+          " · " +
+          local("Kokeile ohjeen testiä.", "Try the test in the guide."),
+      );
+    ask(
+      question,
+      [local("Kyllä", "Yes"), local("Ei", "No"), local("En tiedä", "Not sure")],
+      (answer) => {
+        notes.push(
+          question +
+            " " +
+            [
+              local("Kyllä", "Yes"),
+              local("Ei", "No"),
+              local("En tiedä", "Not sure"),
+            ][answer],
+        );
+        check(answer === 0 ? yes : no);
+      },
+    );
+  };
 }

@@ -384,6 +384,7 @@ else {
   }
   const clearHint = watchDraft($("issue"), seen, () => true);
   function draft() {
+    $("answer").querySelector(".diagnose")?.remove();
     if ($("draft").hidden) {
       $("issue").value = first;
       $("notice").textContent = "";
@@ -449,13 +450,14 @@ else {
       ].includes(q)
     )
       return draft();
+    $("answer").querySelector(".diagnose")?.remove();
     const initial = !first;
     $("answer").querySelector(".clarify")?.remove();
     first ||= raw;
     say(raw, "mine");
     const hits = bundledMatches(raw);
-    if (!initial && misses === 1 && hits.length)
-      first = (first + " · " + raw).slice(0, 600);
+    const clarified = !initial && misses === 1;
+    if (clarified && hits.length) first = (first + " · " + raw).slice(0, 600);
     if (initial && !hits.length) {
       const tokens = new Set(q.match(/[\p{L}\d]+/gu) || []);
       const prompt = catalog.clarify.find(([terms]) =>
@@ -494,6 +496,18 @@ else {
       const why = document.createElement("small");
       why.textContent = tr(" Osuma löytyi hakusanoilla ilman kielimallia.");
       box.append(why);
+      if (hits.length === 1 && seen.size === 1 && (initial || clarified))
+        diagnostic(
+          id,
+          box,
+          say,
+          clarified,
+          (note) => {
+            $("tried").value = note;
+            draft();
+          },
+          () => $("ok").click(),
+        );
       rateArticle(box, id, (helpful) => {
         const counts = ratings.get(id) || [0, 0];
         counts[helpful ? 0 : 1]++;

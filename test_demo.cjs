@@ -52,6 +52,7 @@ test("device registration and ticket linking", async () => {
 test("public file boundary", () => {
   assert.deepEqual(fs.readdirSync("docs").sort(), [
     ".nojekyll",
+    "baseline.js",
     "catalog.js",
     "demo.css",
     "demo.js",
@@ -59,13 +60,30 @@ test("public file boundary", () => {
     "desk.js",
     "index.html",
     "language.js",
+    "results.js",
     "suggest.js",
+    "vertailu.css",
+    "vertailu.html",
+    "vertailu.js",
   ]);
   assert.match(
     fs.readFileSync("docs/index.html", "utf8"),
     /connect-src 'none'/,
   );
-  for (const name of ["demo", "desk", "catalog", "suggest", "language"])
+  assert.match(
+    fs.readFileSync("docs/vertailu.html", "utf8"),
+    /connect-src 'none'/,
+  );
+  for (const name of [
+    "demo",
+    "desk",
+    "catalog",
+    "suggest",
+    "language",
+    "vertailu",
+    "results",
+    "baseline",
+  ])
     assert.doesNotMatch(
       fs.readFileSync("docs/" + name + ".js", "utf8"),
       /innerHTML|localStorage|sessionStorage|fetch\(|sendBeacon|XMLHttpRequest/,
@@ -98,4 +116,22 @@ test("SLA display rounds to minutes", () => {
   assert.equal(remaining(10.5), "10 h 30 min jäljellä");
   assert.equal(remaining(0.5), "30 min jäljellä");
   assert.equal(remaining(-0.1), "Myöhässä");
+});
+test("browser ranks the symptom and named service first", () => {
+  const vm = require("node:vm");
+  const ctx = { URLSearchParams, location: { search: "" } };
+  vm.runInNewContext(
+    ["catalog", "language", "suggest"]
+      .map((n) => fs.readFileSync("docs/" + n + ".js", "utf8"))
+      .join("\n"),
+    ctx,
+  );
+  for (const [q, k] of [
+    ["Teamsissa kamera pimeni", "KB-007"],
+    ["SharePointin kansioon ei pääse", "KB-024"],
+    ["Teamsissa puheeni ei kuulu", "KB-003"],
+    ["Kalasteluviesti Outlookissa", "KB-013"],
+  ]) {
+    assert.equal(ctx.bundledMatches(q)[0][0], k);
+  }
 });

@@ -1,4 +1,8 @@
-# IT Support Assistant 1.4.0
+# IT Support Assistant 1.5.0
+
+## Ohjatut tarkistukset
+
+Paikallinen käyttöliittymä ja selainharjoitus käyttävät yhteistä docs/suggest.js-tiedoston diagnostic-funktiota. Polku rajautuu neljään julkiseen ohjetunnukseen. Kysymykset ja kokeilun tila käsitellään selaimessa. Palvelimen käyttöoikeudet ja vahvistus säilyvät ennallaan. Monen osuman tilanteessa polkua ei aloiteta.
 
 ## Integraatioraja ja havaittavuus
 

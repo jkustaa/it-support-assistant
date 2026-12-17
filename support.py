@@ -132,6 +132,10 @@ ALIASES = {
     "vpnää": "vpn",
 }
 PHRASES = {
+    "puhe ei kuulu": "mikrofoni",
+    "puheeni ei kuulu": "mikrofoni",
+    "ääneni ei kuulu": "mikrofoni",
+    "kalasteluviesti": "kalastelu",
     "c-asema": "levytila",
     "levy on täynnä": "levytila",
     "vpn-tunneli": "vpn",
@@ -186,9 +190,16 @@ def search(db, issue):
     # Prefer product names and inflected keywords over loose synonyms.
     direct = finnish.terms(issue, {}, {}, FORMS)
     rows.sort(key=lambda row: not bool(direct.intersection(row[2].split())))
+    # A specific symptom outranks an application name or generic permission word.
+    excluded = set()
+    if words.intersection({"mikrofoni", "kuulokkeet", "kamera"}):
+        excluded.add("KB-019")
+    if "sharepoint" in words:
+        excluded.add("KB-014")
     return [
         (key, title, solution)
         for key, title, keys, solution in rows
+        if key not in excluded
         if key in extra
         or words.intersection(keys.split())
         or title.casefold() == issue.casefold().strip(" .!?")

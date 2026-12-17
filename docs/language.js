@@ -1,4 +1,5 @@
 const englishLabels = {
+  Hakuvertailu: "Search comparison",
   "IT-tuki | Tukityöpöytä": "IT support · Service desk",
   "Siirry sisältöön": "Skip to content",
   "IT-tuki": "IT support",
@@ -116,8 +117,8 @@ const englishLabels = {
   "Hylkää luonnos": "Discard draft",
   "Esittely tarvitsee JavaScriptin. Selaimesi ei suorita sitä.":
     "This demo requires JavaScript.",
-  "IT Support Assistant 1.4.0 · Selainharjoitus ilman palvelinta tai kielimallia.":
-    "IT Support Assistant 1.4.0 · Browser demo without a server or language model.",
+  "IT Support Assistant 1.5.0 · Selainharjoitus ilman palvelinta tai kielimallia.":
+    "IT Support Assistant 1.5.0 · Browser demo without a server or language model.",
   Tietoturva: "Security",
   "Näytä haun vaiheet": "Show search steps",
   "Tunnisteiden peittosäännöt suoritettu": "Identifier masking rules applied",
